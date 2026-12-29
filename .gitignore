@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+docs/sources/*.srt
+.venv
+.superpowers
+outils/.cache
