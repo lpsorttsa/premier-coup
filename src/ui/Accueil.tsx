@@ -24,6 +24,16 @@ function vedette(o: Opening, a: Action, premier: boolean): { titre: string; text
   }
 }
 
+/** « À découvrir », rangé par la question que tu te poses : quelle couleur, et contre quel premier coup. */
+const FAMILLES: readonly [string, (o: Opening) => boolean][] = [
+  ['Avec les Blancs', (o) => o.camp === 'blancs'],
+  ['Avec les Noirs, contre e4', (o) => o.camp === 'noirs' && o.coups.startsWith('e4')],
+  ['Avec les Noirs, contre d4', (o) => o.camp === 'noirs' && !o.coups.startsWith('e4')],
+];
+/** Des rangées sans trou, peu importe le nombre : deux colonnes sur un téléphone (`pleine`), quatre en grand écran (`double`). */
+const largeur = (i: number, n: number): string =>
+  n === 1 ? 'seule' : [i === 0 && n % 2 === 1 && 'pleine', i < (4 - (n % 4)) % 4 && 'double'].filter(Boolean).join(' ');
+
 export function Accueil({ ctx }: { ctx: Ctx }) {
   const tete = enTete(ctx.p, OPENINGS.map((x) => x.id), ctx.auj, ctx.dernier), o = OPENINGS.find((x) => x.id === tete)!;
   const a = action(ctx.p, o.id, ctx.auj, situationsDues(ctx).length);
@@ -65,7 +75,12 @@ export function Accueil({ ctx }: { ctx: Ctx }) {
       {([['En cours', cours], ['Maîtrisés', sus]] as const).map(([titre, liste]) => liste.length > 0 && (
         <section key={titre}><h2>{titre}</h2><div class="grille">{liste.map((x) => carte(x, liste.length === 1 ? 'seule' : ''))}</div></section>
       ))}
-      <section><h2>À découvrir</h2><div class="grille neufs">{neufs.map((x) => carte(x))}</div></section>
+      {neufs.length > 0 && <section>
+        <h2>À découvrir</h2>
+        {FAMILLES.map(([titre, est]) => [titre, neufs.filter(est)] as const).map(([titre, liste]) => liste.length > 0 && (
+          <div class="famille" key={titre}><h3>{titre}</h3><div class="grille neufs">{liste.map((x, i) => carte(x, largeur(i, liste.length)))}</div></div>
+        ))}
+      </section>}
     </main>
   );
 }

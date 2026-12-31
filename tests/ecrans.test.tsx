@@ -167,3 +167,22 @@ describe('connexion', () => {
     expect(boutons(z)).toEqual(['', 'Garder celle d’ici', 'Repartir à zéro ici aussi']);
   });
 });
+
+test('une ouverture que l’app ne connaît pas encore : l’accueil, l’adresse et les révisions tiennent', () => {
+  const p = noter({ ...nouvelle(), openings: { 'pas-encore': { faites: ['intro'], reussies: ['pas-encore-bases-01'], chapitres: ['depart'] } } }, 'pas-encore-bases-02', false, '2026-01-01');
+  const h = renderToString(<Accueil ctx={{ ...ctx(p), dernier: 'pas-encore' }} />);
+  expect(h).toContain('London System');
+  expect(h).not.toContain('pas-encore');
+  expect(lireRoute('#/pas-encore/lecon/depart', p, J)).toEqual({ ecran: 'accueil' });
+});
+
+test('à découvrir : rangé par couleur et par premier coup, sans rubrique vide', () => {
+  const html = accueil(nouvelle()), entre = (a: string, b?: string) => html.slice(html.indexOf(a), b ? html.indexOf(b) : undefined);
+  const cartes = (h: string) => [...h.matchAll(/data-carte="([^"]+)"/g)].map((m) => OPENINGS.find((o) => o.id === m[1])!);
+  const [blancs, e4, d4] = ['Avec les Blancs', 'Avec les Noirs, contre e4', 'Avec les Noirs, contre d4'] as const;
+  expect(cartes(entre(blancs, e4)).every((o) => o.camp === 'blancs')).toBe(true);
+  expect(cartes(entre(e4, d4)).every((o) => o.camp === 'noirs' && o.coups.startsWith('e4'))).toBe(true);
+  expect(cartes(entre(d4)).every((o) => o.camp === 'noirs' && o.coups.startsWith('d4'))).toBe(true);
+  const sansD4 = OPENINGS.filter((o) => o.camp === 'noirs' && o.coups.startsWith('d4')).reduce((p, o) => terminer(p, o.id, 'intro', J), nouvelle());
+  expect(accueil(sansD4)).not.toContain(d4);
+});

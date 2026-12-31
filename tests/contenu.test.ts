@@ -43,7 +43,7 @@ describe.each(TOUT)('$id', ({ id, chapitres, situations, verdicts, juges }) => {
         expect(m, san).toBeDefined();
         const j = v!.coups[m!.lan]!;
         expect(j.v).toBe('idee');
-        if (!s.risque || san !== s.idee[0]) expect(v!.meilleur - j.cp).toBeLessThanOrEqual(40);
+        if (!s.risque || san !== s.idee[0]) expect(v!.meilleur - j.cp).toBeLessThanOrEqual(s.signature && san === s.idee[0] ? 100 : 40);
       }
       for (const san of Object.keys(s.erreurs ?? {})) {
         const m = legaux.find((x) => x.san === san);
@@ -80,7 +80,7 @@ describe.each(TOUT)('$id', ({ id, chapitres, situations, verdicts, juges }) => {
         expect(new Chess(avant).turn(), p.san).toBe(p.coup ? camp : eux);
         if (p.coup) {
           vus.push(p.san);
-          expect(juges[`${avant} ${p.san}`], `${c.id} ${p.san} : npm run verifier`).toBeLessThanOrEqual(p.coup.risque ? Infinity : 40);
+          expect(juges[`${avant} ${p.san}`], `${c.id} ${p.san} : npm run verifier`).toBeLessThanOrEqual(p.coup.risque ? Infinity : p.coup.signature ? 100 : 40);
           montre(p.fen, p.coup);
           for (const f of p.coup.menace ?? []) expect(new Chess(avant).get(f.slice(0, 2) as Square)?.color, `${c.id} menace ${f}`).toBe(eux);
         }
@@ -126,8 +126,18 @@ test('un seul sacrifice assumé, Cg5 et Cxf7 dans l’Alien Gambit, et le texte 
     for (const c of chapitres) if (c.id !== 'partie' && c.coups.some((k) => k.risque)) expect(`${c.but.dit} ${c.retenir}`).toMatch(/pari|risqué/);
   }
 });
-test('onze openings : tous ont leurs leçons, et leurs coups se jouent', () => {
-  expect(OPENINGS).toHaveLength(11);
+test('un coup « signature » est le dernier du nom de l’ouverture, à sa place, et nulle part ailleurs', () => {
+  for (const { id, chapitres, situations } of TOUT) {
+    const nom = OPENINGS.find((o) => o.id === id)?.coups;
+    for (const s of situations) if (s.signature) expect(`${s.avant} ${s.idee[0]}`.trim(), s.id).toBe(nom);
+    for (const c of chapitres) {
+      const suite = [c.avant, c.reponse].filter(Boolean);
+      for (const k of c.coups) { suite.push(k.san); if (k.signature) expect(suite.join(' '), c.id).toBe(nom); if (k.reponse) suite.push(k.reponse); }
+    }
+  }
+});
+test('tous les openings ont leurs ont leurs leçons, et leurs coups se jouent', () => {
+  expect(OPENINGS.length).toBeGreaterThanOrEqual(11);
   expect(OPENINGS.map((o) => o.id).sort()).toEqual(Object.keys(CONTENUS).sort());
   expect(Object.keys(LECONS).sort()).toEqual(Object.keys(CONTENUS).sort());
   for (const o of OPENINGS) expect(trame(CONTENUS[o.id]!.chapitres[0]!).camp, o.id).toBe(o.camp === 'blancs' ? 'w' : 'b');

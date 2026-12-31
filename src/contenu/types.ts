@@ -19,6 +19,8 @@ export interface Situation {
   fleches?: string[];
   /** Un sacrifice assumé : le premier coup du plan est perdant sur papier, et le texte le dit. Alien Gambit seulement. */
   risque?: true;
+  /** Le coup qui donne son nom à l'ouverture (d5 dans la Scandinavian) : l'élève doit le jouer, même s'il perd un peu plus que les autres. 100 centipions au plus. */
+  signature?: true;
 }
 
 /** L'ordre des leçons du London (les autres : `lecons.ts`). Ces noms sont écrits dans les sauvegardes : on en ajoute, on n'en renomme jamais. */
@@ -38,6 +40,8 @@ export interface Coup extends Vue {
   menace?: string[];
   /** Un sacrifice assumé (voir `Situation.risque`). */
   risque?: true;
+  /** Le coup qui donne son nom à l'ouverture (voir `Situation.signature`). */
+  signature?: true;
   reponse?: string;
 }
 

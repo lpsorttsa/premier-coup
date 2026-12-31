@@ -3,7 +3,8 @@
 Usage : npm run verifier  (exporte d'abord le contenu en JSON, puis lance ce script)
 Un seul opening : .venv/bin/python outils/verifier.py caro-kann [-v]
 Les chiffres sont vus du côté de l'élève.
-Sort en erreur si un coup du plan perd plus de 40 centipions contre le meilleur (sauf un sacrifice assumé, `risque`).
+Sort en erreur si un coup du plan perd plus de 40 centipions contre le meilleur (sauf un sacrifice assumé, `risque`,
+ou le coup qui donne son nom à l'ouverture, `signature` : 100 au plus).
 """
 import fcntl, hashlib, json, os, shutil, sys, time
 from contextlib import contextmanager
@@ -17,6 +18,7 @@ CONTENU = ICI.parent / "src/contenu"
 MOTEUR = shutil.which("stockfish") or "/opt/homebrew/bin/stockfish"
 LARGE, PROFOND = 13, 18
 MAX_IDEE, MAX_BON, MAX_MOYEN, GAGNANT = 40, 30, 100, 250
+MAX_SIGNATURE = 100
 VERSION = 2
 
 
@@ -114,7 +116,9 @@ def verifier(opening, groupe):
         plateau = chess.Board(fen)
         noms = {u: plateau.san(chess.Move.from_uci(u)) for u in verdict["coups"]}
         for u, c in verdict["coups"].items():
-            if c["v"] == "idee" and verdict["meilleur"] - c["cp"] > MAX_IDEE and not (sit.get("risque") and noms[u] == sit["idee"][0]):
+            premier = noms[u] == sit["idee"][0]
+            limite = MAX_SIGNATURE if sit.get("signature") and premier else MAX_IDEE
+            if c["v"] == "idee" and verdict["meilleur"] - c["cp"] > limite and not (sit.get("risque") and premier):
                 fautes += 1
                 print(f"FAUTE {sid}: {noms[u]} perd {verdict['meilleur'] - c['cp']}")
             if noms[u] in sit.get("erreurs", {}) and c["v"] in ("idee", "bon"):

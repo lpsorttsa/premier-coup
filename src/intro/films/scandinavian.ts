@@ -1,0 +1,106 @@
+import musique from './scandinavian.m4a?url';
+import type { Partition } from '../partition.ts';
+
+/**
+ * Le film de la Scandinavian, vu du côté des Noirs. 120 à la minute, à trois temps : une mesure dure 1,5 s.
+ * L'idée : ta dame sort tôt et se pose en a5. De là, elle regarde le roi par la diagonale a5-e1 :
+ * le cavalier c3 est cloué, le fou le prend avec échec, et la dame descend toute la ligne.
+ */
+export const SCANDINAVIAN: Partition = {
+  duree: 42,
+  final: 39,
+  lieu: { texte: 'SCANDINAVIAN', t: 3.5, fin: 5.5 },
+  titre: 'Scandinavian Defense',
+  accroche: 'Ta dame sort tôt et regarde le roi.',
+  camp: 'b',
+  decor: 'fjord',
+  aube: 0.3,
+  musique,
+  ambiance: { fond: 0x07141f, cle: 0xffdfba, contre: 0x9cd3e6, ville: 0xffbe74 },
+  coups: [
+    { t: 6, san: 'e4', d: 0.6, impact: true }, { t: 7.5, san: 'd5', d: 0.6, impact: true }, { t: 9, san: 'exd5' }, { t: 10.5, san: 'Qxd5', d: 0.6, impact: true },
+    { t: 13, san: 'Nc3', d: 0.5 }, { t: 15, san: 'Qa5', d: 0.8, impact: true }, { t: 18, san: 'd4', d: 0.5, impact: true },
+    { t: 22.5, san: 'Nf6' }, { t: 23, san: 'Nf3' }, { t: 23.5, san: 'Bf5' }, { t: 24, san: 'Bf4' }, { t: 24.5, san: 'e6' }, { t: 25, san: 'Nh4' },
+    { t: 25.5, san: 'Bb4', impact: true }, { t: 27.25, san: 'Bd3' }, { t: 27.75, san: 'g5' }, { t: 28.25, san: 'Be5' }, { t: 28.75, san: 'Bg4' }, { t: 29.25, san: 'Qc1' },
+    { t: 30, san: 'Bxc3+', impact: true }, { t: 32, san: 'Kf1' }, { t: 32.5, san: 'Bd2' }, { t: 33, san: 'Qxd2' }, { t: 34, san: 'Qxd2', d: 0.6, impact: true },
+    { t: 34.75, san: 'Bxc7' }, { t: 35.25, san: 'Ne4' }, { t: 35.75, san: 'c3', d: 0.3 },
+    { t: 37.5, san: 'Qxf2#', d: 0.7, impact: true },
+  ],
+  chute: { t: 38.55, d: 1, case: 'f1', vers: [-1, 0] },
+  textes: [
+    { t: 6, fin: 7.4, texte: 'Les Blancs jouent e4.' },
+    { t: 7.6, fin: 9.4, texte: 'Tu réponds d5 : tu attaques ce pion.' },
+    { t: 10.75, fin: 13.1, texte: 'D’habitude, sortir sa dame si tôt est une erreur.' },
+    { t: 13.25, fin: 15, texte: 'On l’attaque ? Elle va en *a5*.' },
+    { t: 15.25, fin: 17.7, texte: 'En *a5*, elle a sa place : elle regarde vers le roi.' },
+    { t: 18.15, fin: 20.4, texte: 'd4 ouvre la diagonale : le cavalier est cloué.' },
+    { t: 20.4, fin: 22.6, texte: 'Il ne peut plus bouger : *a5* regarde son roi.' },
+    { t: 23, fin: 25, texte: 'Tes autres pièces sortent.' },
+    { t: 25.6, fin: 27.4, texte: 'Ton fou attaque le cavalier cloué.' },
+    { t: 28.5, fin: 30, texte: 'Ton autre fou attaque sa dame.' },
+    { t: 30.1, fin: 31.8, texte: 'Échec ! Et *a5* protège ton fou.' },
+    { t: 34.15, fin: 35.9, texte: 'Depuis *a5*, ta dame prend la sienne.' },
+    { t: 35.95, fin: 37.3, texte: 'Dame et cavalier visent f2.' },
+    { t: 38, fin: 38.95, texte: 'Mat.', grand: true },
+  ],
+  rayons: [
+    { t: 7.75, fin: 8.6, de: 'd5', a: 'e4' },
+    { t: 13.15, fin: 14.2, de: 'c3', a: 'd5' },
+    { t: 16.25, fin: 17.5, de: 'a5', a: 'c3' },
+    { t: 18.75, fin: 20.5, de: 'a5', a: 'c3' },
+    { t: 20.6, fin: 22.25, de: 'a5', a: 'c3' },
+    { t: 25.75, fin: 27, de: 'b4', a: 'c3' },
+    { t: 28.8, fin: 29.5, de: 'g4', a: 'd1' },
+    { t: 30.25, fin: 31.6, de: 'a5', a: 'c3' }, { t: 30.6, fin: 31.6, de: 'c3', a: 'e1' },
+    { t: 32.6, fin: 33.3, de: 'a5', a: 'd2' },
+    { t: 35.8, fin: 36.75, de: 'e4', a: 'f2' }, { t: 36, fin: 36.75, de: 'd2', a: 'f2' },
+  ],
+  lumieres: [
+    { t: 7.65, fin: 8.75, cases: [], nuit: 0.55 },
+    { t: 10.75, fin: 12.6, cases: ['d5'], nuit: 0.6 },
+    { t: 13, fin: 14.3, cases: [], nuit: 0.55 },
+    { t: 15.1, fin: 17.6, cases: ['e1'], nuit: 0.7 },
+    { t: 18.4, fin: 22.4, cases: ['c3', 'e1'], nuit: 0.72 },
+    { t: 25.6, fin: 27.1, cases: [], nuit: 0.6 },
+    { t: 30.1, fin: 31.7, cases: ['e1'], nuit: 0.7 },
+    { t: 32.4, fin: 33.5, cases: [], nuit: 0.5 },
+    { t: 35.7, fin: 37.5, cases: ['f1'], nuit: 0.7 },
+    { t: 37.5, fin: 38.95, cases: ['f1'], nuit: 0.65 },
+  ],
+  ralentis: [{ t: 14.3, fin: 14.9, vitesse: 0.5 }, { t: 33.4, fin: 33.95, vitesse: 0.5 }, { t: 36.8, fin: 37.4, vitesse: 0.35 }, { t: 37.5, fin: 37.75, vitesse: 0.35 }],
+  plans: [
+    // La dame, le roi blanc qu'elle vise, la dame de face, puis le titre devant le fjord.
+    { t: 0, de: [-2.2, 1.75, -6], a: [-1.7, 1.8, -5.8], vise: { case: 'd8', h: 1.45 }, focale: 21, flou: 1.6 },
+    { t: 1.25, de: [2.5, 2.4, -0.5], a: [2.3, 2.35, -0.3], vise: { case: 'e1', h: 1.75 }, focale: 18, flou: 1.6 },
+    { t: 2.5, de: [-2.5, 2.05, -0.7], a: [-2.3, 2, -0.95], vise: [-0.42, 1.6, -3.5], focale: 22, flou: 1.6 },
+    { t: 3.5, de: [-0.5, 2, -9.8], a: [-0.1, 2.1, -8.6], vise: [0, 2, 4], net: [0, 2, 8.5], netA: [0, 2, 8.5], focale: 34, flou: 0.8, allure: 'freine' },
+    // e4, d5, et la dame reprend.
+    { t: 5.5, de: [2.9, 1.7, -2.2], a: [2.6, 1.6, -1.9], vise: { piece: 'e2', h: 0.6 }, focale: 36, flou: 0.9 },
+    { t: 6.75, de: [-3.6, 1.8, 0.6], a: [-3.3, 1.7, 0.3], vise: { piece: 'd7', h: 0.6 }, focale: 36, flou: 0.9 },
+    { t: 7.75, de: [3.2, 5.2, -4.4], a: [2.7, 5, -3.9], vise: [0, 0, 0], focale: 34, flou: 0.4, allure: 'doux' },
+    { t: 9.75, de: [4.4, 2.6, 1.4], a: [4, 2.4, 0.9], vise: { piece: 'd8', h: 0.8 }, focale: 38, flou: 0.8 },
+    { t: 11, de: [2.6, 3.4, -4.6], a: [1.8, 3.1, -4.3], vise: { case: 'd5', h: 0.7 }, focale: 34, flou: 0.7, allure: 'doux' },
+    { t: 12.5, de: [3.6, 4.6, 0.6], a: [3.2, 4.4, 0.4], vise: [-1, 0.2, 0.7], focale: 36, flou: 0.5 },
+    // a5, puis toute la diagonale.
+    { t: 14.25, de: [-0.2, 3, -4.8], a: [-0.8, 2.8, -4.5], vise: { piece: 'd8', h: 0.7 }, focale: 40, flou: 0.8 },
+    { t: 15.25, de: [-5.7, 4, -4.4], a: [-5.4, 3.7, -4], vise: [-1.4, 0.4, 1.3], net: { case: 'c3', h: 0.8 }, focale: 42, flou: 0.4, allure: 'doux' },
+    { t: 16.25, de: [-1.4, 6.6, -4.9], a: [-1.9, 6.4, -4.5], vise: [-1.5, 0.2, 1.7], focale: 47, flou: 0.3, allure: 'doux' },
+    { t: 17.5, de: [3.4, 2.7, -0.4], a: [3.1, 2.5, -0.1], vise: [-0.4, 0.5, 2.1], focale: 36, flou: 0.7 },
+    { t: 18.5, de: [-2.6, 6.8, -4.6], a: [-1.2, 6.5, -4.4], vise: [-1.5, 0.2, 1.7], focale: 47, flou: 0.3, allure: 'doux' },
+    { t: 20.5, de: [-2.4, 6.4, 7.6], a: [-3.1, 6.2, 7.1], vise: [-1.1, 0, 1.4], focale: 47, flou: 0.3, allure: 'doux' },
+    // Tout le monde sort.
+    { t: 22.25, de: [0, 12, -0.1], a: [0, 11.4, -0.1], vise: [0, 0, 0], focale: 50, flou: 0, roulis: -8 },
+    { t: 23.75, de: [6, 5.6, 0.6], a: [5.6, 5.4, 0.3], vise: [0.8, 0.4, -0.2], focale: 43, flou: 0.4 },
+    { t: 25.25, de: [1.8, 5.8, -4.7], a: [1.2, 5.6, -4.3], vise: [-1.4, 0.2, 1.1], focale: 44, flou: 0.4, allure: 'doux' },
+    { t: 27, de: [1.7, 7.2, -5.6], a: [1, 7, -5], vise: [0.3, 0.3, 1.1], focale: 46, flou: 0.3 },
+    // Échec, puis elle descend.
+    { t: 29.75, de: [0, 6.7, -4.6], a: [-0.5, 6.4, -4.2], vise: [-1.5, 0.2, 1.7], focale: 46, flou: 0.4, allure: 'doux' },
+    { t: 31.75, de: [4.6, 5.6, -0.2], a: [4.3, 5.4, 0], vise: [-1.1, 0.3, 1.6], focale: 46, flou: 0.4 },
+    { t: 33.25, de: [1.8, 4, -2.8], a: [3.6, 3.7, 0.2], vise: { piece: 'd8', h: 0.7 }, focale: 42, flou: 0.6, allure: 'doux' },
+    { t: 34.5, de: [-5.4, 5.2, 0.8], a: [-5.1, 5, 0.5], vise: [-0.5, 0.2, 0.2], focale: 49, flou: 0.4 },
+    { t: 35.75, de: [3.9, 4.8, -1.6], a: [3.5, 4.5, -1.2], vise: [0.6, 0.5, 2.3], focale: 42, flou: 0.4, allure: 'doux' },
+    { t: 36.75, de: [-2.8, 3, 7.4], a: [-2.4, 2.7, 7.1], vise: { piece: 'd8', h: 0.8 }, focale: 38, flou: 0.8 },
+    { t: 37.75, de: [-3.2, 3.1, 7.8], a: [-2.8, 2.9, 7.6], vise: [0.7, 0.6, 2.9], focale: 39, flou: 0.7, allure: 'freine' },
+    { t: 38.75, de: [-2.6, 3, -3], a: [0.8, 3.6, -10.6], vise: [0.4, 0.6, 3], viseA: [1.6, 3.9, 8], net: { case: 'f1', h: 0.3 }, focale: 36, flou: 0.7, allure: 'doux' },
+  ],
+};

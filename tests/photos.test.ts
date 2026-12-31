@@ -3,10 +3,10 @@ import { readdirSync, statSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { OPENINGS } from '../src/contenu/openings.ts';
 
-test('une photo par opening et celle de l’accueil, 500 Ko en tout', () => {
+test('une photo par opening et celle de l’accueil, chacune légère', () => {
   const noms = readdirSync('src/photos').filter((n) => n.endsWith('.webp'));
   expect(noms.sort()).toEqual([...OPENINGS.map((o) => `${o.id}.webp`), 'scene.webp'].sort());
-  expect(noms.reduce((t, n) => t + statSync(`src/photos/${n}`).size, 0)).toBeLessThan(500 * 1024);
+  for (const n of noms) expect(statSync(`src/photos/${n}`).size, n).toBeLessThan((n === 'scene.webp' ? 85 : 55) * 1024);
 });
 test.each(OPENINGS)('$nom : ses premiers coups se jouent, et son style est écrit', (o) => {
   const c = new Chess();

@@ -3,13 +3,13 @@
 Usage : npm run verifier  (exporter.ts écrit d'abord outils/.cache/<opening>.json)
 Un seul opening : .venv/bin/python outils/verifier_chapitres.py caro-kann [-v]
 Coup de l'élève : perd 40 centipions ou moins contre le meilleur. Coup du piège : en perd au moins 60.
-Un sacrifice assumé (`risque`) est montré, sans limite.
+Un sacrifice assumé (`risque`) est montré, sans limite. Le coup qui donne son nom à l'ouverture (`signature`) perd 100 au plus.
 """
 import json, os, sys
 from multiprocessing import Pool
 from pathlib import Path
 import chess, chess.engine
-from verifier import CACHE, PROFOND, MAX_IDEE, analyser, depuis_cache, openings
+from verifier import CACHE, PROFOND, MAX_IDEE, MAX_SIGNATURE, analyser, depuis_cache, openings
 
 SORTIE = Path(__file__).parent.parent / "tests/juges"
 MIN_PIEGE = 60
@@ -46,7 +46,7 @@ def verifier(opening, groupe):
             a_juger.append((c["id"], "adverse", b.fen(), c["reponse"])); b.push_san(c["reponse"])
         camp = b.turn
         for k in c["coups"]:
-            a_juger.append((c["id"], "risque" if k.get("risque") else "eleve", b.fen(), k["san"])); b.push_san(k["san"])
+            a_juger.append((c["id"], "risque" if k.get("risque") else "nom" if k.get("signature") else "eleve", b.fen(), k["san"])); b.push_san(k["san"])
             if k.get("reponse"):
                 a_juger.append((c["id"], "adverse", b.fen(), k["reponse"])); b.push_san(k["reponse"])
         if e := c.get("epilogue"):
@@ -56,7 +56,7 @@ def verifier(opening, groupe):
     # Une position revient dans plusieurs leçons : on ne la calcule qu'une fois.
     juges, fautes, a_juger = {}, 0, list({(x[2], x[3]): x for x in a_juger}.values())
     for ch, genre, fen, san, cp, perte, meilleur in groupe.imap(juger, a_juger):
-        faute = (genre == "eleve" and perte > MAX_IDEE) or (genre == "piege" and perte < MIN_PIEGE)
+        faute = (genre == "eleve" and perte > MAX_IDEE) or (genre == "nom" and perte > MAX_SIGNATURE) or (genre == "piege" and perte < MIN_PIEGE)
         fautes += faute
         if faute or genre != "eleve" or "-v" in sys.argv:
             print(f"{'FAUTE ' if faute else ''}{ch:9} {genre:7} {san:6} {cp:+6} perte {perte:5}  (meilleur {meilleur})")

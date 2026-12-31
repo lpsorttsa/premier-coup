@@ -1,4 +1,5 @@
 import { accepter } from './sauvegarde.ts';
+import { tasser } from './tasser.ts';
 import type { Distant, Ecrit, Envoi, Lu, Panne, Service } from './synchro.ts';
 
 const DELAI = 10_000;
@@ -12,8 +13,8 @@ function distant(x: unknown): Distant | null | undefined {
   return etat && typeof d.nom === 'string' && entier(d.version) && entier(d.epoque) && typeof d.vu === 'string'
     ? { nom: d.nom, etat, version: d.version, epoque: d.epoque, vu: d.vu } : undefined;
 }
-/** Le son est un réglage de l'appareil : il ne part pas. */
-const corps = (e: Envoi) => JSON.stringify({ ...e, etat: { ...e.etat, son: true } });
+/** Le son est un réglage de l'appareil : il ne part pas. Les positions réussies partent en paquets, pour tenir dans la limite. */
+const corps = (e: Envoi) => JSON.stringify({ ...e, etat: { ...tasser(e.etat), son: true } });
 
 /** Le vrai service, au bout du fil. Tout ce qui n'est pas une réponse claire est une panne : rien ne change ici. */
 export function brancherService(adresse: string): Service & { partir(e: Envoi): void } {

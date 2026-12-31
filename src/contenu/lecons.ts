@@ -14,5 +14,11 @@ export const LECONS: Record<string, readonly string[]> = {
   'kings-indian': ['depart', 'roque', 'tempete', 'attaque', 'cf3', 'f3', 'f4', 'fg5', 'sansc4', 'partie'],
   vienna: ['depart', 'chasse', 'colonne', 'attaque', 'exf4', 'd5', 'cc6', 'fc5', 'd6', 'partie'],
   'ruy-lopez': ['depart', 'roque', 'centre', 'attaque', 'a6', 'cf6', 'd6', 'fc5', 'cd4', 'partie'],
+  scandinavian: ['depart', 'fou', 'roque', 'attaque', 'fd2', 'cf3', 'd4', 'e5', 'cc3', 'partie'],
+  slav: ['depart', 'fou', 'roque', 'attaque', 'echange', 'e3', 'ce5', 'dame', 'cc3', 'partie'],
+  'kings-gambit': ['depart', 'roque', 'colonne', 'attaque', 'g5', 'd6', 'fc5', 'cc6', 'd5', 'partie'],
+  english: ['depart', 'echange', 'saut', 'attaque', 'fc5', 'c5', 'e6', 'g6', 'd5', 'partie'],
+  'nimzo-indian': ['depart', 'e4', 'roque', 'attaque', 'fd2', 'dc2', 'a3', 'cf3', 'sansc4', 'partie'],
+  dutch: ['depart', 'fous', 'roque', 'attaque', 'c4', 'g3', 'fg5', 'cc3', 'gambit', 'partie'],
 };
 export const leconsDe = (opening: string): readonly string[] => (Object.hasOwn(LECONS, opening) ? LECONS[opening]! : []);

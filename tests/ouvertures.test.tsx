@@ -9,6 +9,7 @@ import { etat, nouvelle, reussir, terminer, type Progression } from '../src/logi
 import { noter } from '../src/logique/revisions.ts';
 import { accepter, charger, enregistrer, exporterCode, lireCode } from '../src/logique/sauvegarde.ts';
 import { action, enTete, rang } from '../src/logique/suite.ts';
+import { tasser } from '../src/logique/tasser.ts';
 import { TAILLE } from '../service/limites.ts';
 import type { Ctx } from '../src/ui/contexte.ts';
 import { Exercer } from '../src/ui/Exercer.tsx';
@@ -78,16 +79,16 @@ test('le gros bouton : là où tu jouais, sinon un opening commencé, sinon un n
   expect(enTete(melange, prets, TARD)).toBe('london');
 });
 
-test('tout fini, avec cent cinquante positions à revoir : le service en ligne accepte encore la sauvegarde', () => {
+test('tout fini, avec trois cents positions à revoir : le service en ligne accepte encore la sauvegarde', () => {
   let p = nouvelle();
   for (const o of TOUT) {
     p = jusqua(o.id, o.chapitres.length, p);
     for (const c of o.chapitres) p = finirSeul(p, o.id, c.id);
     for (const s of o.situations) p = reussir(p, o.id, s.id);
   }
-  for (const s of TOUT.flatMap((o) => o.situations).slice(0, 150)) p = noter(p, s.id, false, J);
+  for (const s of TOUT.flatMap((o) => o.situations).slice(0, 300)) p = noter(p, s.id, false, J);
   expect(accepter(p)).toEqual(p);
-  expect(new TextEncoder().encode(JSON.stringify(p)).length).toBeLessThan(TAILLE - 2048);
+  expect(new TextEncoder().encode(JSON.stringify(tasser(p))).length).toBeLessThan(TAILLE - 2048);
 });
 
 describe('à l’écran', () => {

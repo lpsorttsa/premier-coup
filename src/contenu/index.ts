@@ -20,6 +20,18 @@ import { CHAPITRES_VIENNA } from './vienna/chapitres.ts';
 import { SITUATIONS as vienna } from './vienna/situations.ts';
 import { CHAPITRES_RUY_LOPEZ } from './ruy-lopez/chapitres.ts';
 import { SITUATIONS as ruyLopez } from './ruy-lopez/situations.ts';
+import { CHAPITRES_SCANDINAVIAN } from './scandinavian/chapitres.ts';
+import { SITUATIONS as scandinavian } from './scandinavian/situations.ts';
+import { CHAPITRES_SLAV } from './slav/chapitres.ts';
+import { SITUATIONS as slav } from './slav/situations.ts';
+import { CHAPITRES_KINGS_GAMBIT } from './kings-gambit/chapitres.ts';
+import { SITUATIONS as kingsGambit } from './kings-gambit/situations.ts';
+import { CHAPITRES_ENGLISH } from './english/chapitres.ts';
+import { SITUATIONS as english } from './english/situations.ts';
+import { CHAPITRES_NIMZO_INDIAN } from './nimzo-indian/chapitres.ts';
+import { SITUATIONS as nimzoIndian } from './nimzo-indian/situations.ts';
+import { CHAPITRES_DUTCH } from './dutch/chapitres.ts';
+import { SITUATIONS as dutch } from './dutch/situations.ts';
 import type { Chapitre, IdChapitre, Situation, Verdicts } from './types.ts';
 
 /** Tout ce que l'app sait d'un opening prêt. Les verdicts pèsent lourd : ils arrivent à part, quand on s'exerce. */
@@ -37,6 +49,12 @@ export const CONTENUS: Record<string, Contenu> = {
   'kings-indian': { chapitres: CHAPITRES_KINGS_INDIAN, situations: kingsIndian, verdicts: () => lire(import('./kings-indian/verdicts.json')) },
   vienna: { chapitres: CHAPITRES_VIENNA, situations: vienna, verdicts: () => lire(import('./vienna/verdicts.json')) },
   'ruy-lopez': { chapitres: CHAPITRES_RUY_LOPEZ, situations: ruyLopez, verdicts: () => lire(import('./ruy-lopez/verdicts.json')) },
+  scandinavian: { chapitres: CHAPITRES_SCANDINAVIAN, situations: scandinavian, verdicts: () => lire(import('./scandinavian/verdicts.json')) },
+  slav: { chapitres: CHAPITRES_SLAV, situations: slav, verdicts: () => lire(import('./slav/verdicts.json')) },
+  'kings-gambit': { chapitres: CHAPITRES_KINGS_GAMBIT, situations: kingsGambit, verdicts: () => lire(import('./kings-gambit/verdicts.json')) },
+  english: { chapitres: CHAPITRES_ENGLISH, situations: english, verdicts: () => lire(import('./english/verdicts.json')) },
+  'nimzo-indian': { chapitres: CHAPITRES_NIMZO_INDIAN, situations: nimzoIndian, verdicts: () => lire(import('./nimzo-indian/verdicts.json')) },
+  dutch: { chapitres: CHAPITRES_DUTCH, situations: dutch, verdicts: () => lire(import('./dutch/verdicts.json')) },
 };
 export const chapitre = (opening: string, id: IdChapitre): Chapitre => CONTENUS[opening]!.chapitres.find((c) => c.id === id)!;
 

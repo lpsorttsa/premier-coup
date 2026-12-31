@@ -1,5 +1,6 @@
 import { STATIONS, type Station } from '../contenu/types.ts';
 import { nouvelle, type Progression } from './progression.ts';
+import { detasser } from './tasser.ts';
 
 const CLE = 'premier-coup';
 const CLE_ABIME = 'premier-coup:abime';
@@ -26,7 +27,8 @@ function nettoyer(p: Progression): Progression {
     const c = noms(chapitres), s = noms(seuls);
     return [id, { ...e, ...(c && { chapitres: c }), ...(s && { seuls: s }) }];
   }));
-  return { ...p, openings };
+  // Une ancienne version a pu garder sur l'appareil ce que le service lui a donné en paquets.
+  return detasser({ ...p, openings });
 }
 
 /** Une progression venue d'ailleurs (le service en ligne) : vérifiée comme une sauvegarde, ou refusée. */

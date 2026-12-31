@@ -1,0 +1,118 @@
+import musique from './english.m4a?url';
+import type { Partition } from '../partition.ts';
+
+/**
+ * Le film de l'English Opening, avec les Blancs. 120 à la minute.
+ * L'idée : c4 frappe d5 de côté ; le cavalier c3 et le fou g2 visent la même case. Le cavalier prend en d5, repart, puis y revient :
+ * de là, il garde c7 (où la dame donne échec) et e7 (où le roi voudrait fuir).
+ * Le mat : la dame b8 tient toute la rangée ; le cavalier d5 ferme e7 ; le fou b5 cloue le fou d7 ; f7 est pris par son propre pion.
+ */
+export const ENGLISH: Partition = {
+  duree: 42,
+  final: 39.6,
+  lieu: { texte: 'ENGLISH', t: 3, fin: 5 },
+  titre: 'English Opening',
+  accroche: 'Le centre, mais de côté.',
+  camp: 'w',
+  decor: 'manoir',
+  aube: 0.3,
+  musique,
+  ambiance: { fond: 0x13211b, cle: 0xffdfb2, contre: 0xc2dcd8, ville: 0xffbe68 },
+  coups: [
+    { t: 5.5, san: 'c4', d: 0.6, impact: true }, { t: 8.75, san: 'e5', d: 0.5 },
+    { t: 9.75, san: 'Nc3', d: 0.6, impact: true }, { t: 11, san: 'Nf6' }, { t: 11.5, san: 'g3' }, { t: 12, san: 'c6' }, { t: 13, san: 'Bg2', d: 0.6, impact: true },
+    { t: 16.25, san: 'd5', d: 0.5 }, { t: 17, san: 'cxd5' }, { t: 17.75, san: 'cxd5' },
+    { t: 18.75, san: 'd3' }, { t: 19.25, san: 'Bc5' }, { t: 20, san: 'Bg5', d: 0.6, impact: true },
+    { t: 22.25, san: 'Nc6' }, { t: 23.5, san: 'Nxd5', d: 0.7, impact: true },
+    { t: 25.25, san: 'Rb8' }, { t: 25.75, san: 'Qc1' }, { t: 26.25, san: 'h6' }, { t: 26.75, san: 'Bxf6' },
+    { t: 27.5, san: 'Bxf2+' }, { t: 28.25, san: 'Kxf2' }, { t: 29, san: 'Qxf6+', d: 0.5 }, { t: 30.5, san: 'Nxf6+', d: 0.7, impact: true },
+    { t: 31.25, san: 'Kd8' }, { t: 31.75, san: 'Bxc6' }, { t: 32.25, san: 'Bf5' }, { t: 32.75, san: 'Bb5' }, { t: 33.25, san: 'a6' }, { t: 33.75, san: 'Qc5' }, { t: 34.25, san: 'Bd7' },
+    { t: 35.25, san: 'Nd5', d: 0.7, impact: true }, { t: 36, san: 'b6' }, { t: 36.75, san: 'Qc7+', impact: true }, { t: 37.5, san: 'Ke8' }, { t: 38.5, san: 'Qxb8#', d: 0.5, impact: true },
+  ],
+  chute: { t: 39.4, d: 0.65, case: 'e8', vers: [1, 0] },
+  textes: [
+    { t: 0.7, fin: 2.9, texte: 'Avec les Blancs, tu surveilles une case : *d5*.' },
+    { t: 5.6, fin: 6.9, texte: 'Tu commences par c4.' },
+    { t: 6.95, fin: 8.7, texte: 'Ton pion frappe *d5*, de côté.' },
+    { t: 9.85, fin: 11.5, texte: 'Ton cavalier vise *d5* aussi.' },
+    { t: 11.55, fin: 12.95, texte: 'g3 fait une place à ton fou.' },
+    { t: 13.1, fin: 15.9, texte: 'Pion, cavalier, fou : tous visent *d5*.' },
+    { t: 16.35, fin: 18.3, texte: 'Il joue d5 quand même : on échange.' },
+    { t: 18.35, fin: 20, texte: 'Son pion *d5* devient ta cible.' },
+    { t: 20.1, fin: 22.2, texte: 'Ton fou cloue le cavalier qui garde *d5*.' },
+    { t: 22.3, fin: 23.45, texte: 'Il oublie *d5*.' },
+    { t: 23.6, fin: 25.7, texte: 'Ton cavalier prend *d5*, ton fou le soutient.' },
+    { t: 27.55, fin: 28.95, texte: 'Il donne son fou : échec.' },
+    { t: 29.05, fin: 30.45, texte: 'Sa dame prend en f6 : échec.' },
+    { t: 30.6, fin: 32.4, texte: 'Ton cavalier de *d5* prend sa dame !' },
+    { t: 33.6, fin: 35.1, texte: 'La case *d5* t’attend.' },
+    { t: 35.35, fin: 36.7, texte: 'Ton cavalier revient en *d5*.' },
+    { t: 36.75, fin: 38.5, texte: 'De *d5*, ton cavalier garde c7 et e7.' },
+    { t: 38.6, fin: 39.5, texte: 'Mat.', grand: true },
+  ],
+  rayons: [
+    { t: 6.2, fin: 8.75, de: 'c4', a: 'd5' },
+    { t: 10, fin: 11.25, de: 'c4', a: 'd5' }, { t: 10.3, fin: 11.25, de: 'c3', a: 'd5' },
+    { t: 13.3, fin: 15.75, de: 'c4', a: 'd5' }, { t: 13.8, fin: 15.75, de: 'c3', a: 'd5' }, { t: 14.3, fin: 15.75, de: 'g2', a: 'd5' },
+    { t: 20.2, fin: 21.95, de: 'f6', a: 'd5' }, { t: 20.7, fin: 21.95, de: 'g5', a: 'f6' },
+    { t: 22.4, fin: 23.05, de: 'c3', a: 'd5' }, { t: 22.4, fin: 23.05, de: 'g2', a: 'd5' },
+    { t: 23.9, fin: 25.1, de: 'g2', a: 'd5' },
+    { t: 29.1, fin: 30.2, de: 'f6', a: 'f2' }, { t: 29.5, fin: 30.2, de: 'd5', a: 'f6' },
+    { t: 33.85, fin: 34.6, de: 'f6', a: 'd5' },
+    { t: 35.55, fin: 38.1, de: 'd5', a: ['c7', 'e7'] },
+    { t: 38.65, fin: 39.5, de: 'd5', a: 'e7' }, { t: 38.65, fin: 39.5, de: 'b5', a: 'd7' },
+  ],
+  lumieres: [
+    { t: 1.9, fin: 3.4, cases: ['d5'], nuit: 0.6 },
+    { t: 6, fin: 8.9, cases: ['d5'], nuit: 0.66 },
+    { t: 9.95, fin: 11.3, cases: [], nuit: 0.66 },
+    { t: 13.2, fin: 15.9, cases: [], nuit: 0.72 },
+    { t: 18.3, fin: 19.8, cases: ['d5'], nuit: 0.5 },
+    { t: 20.15, fin: 22.1, cases: [], nuit: 0.68 },
+    { t: 22.3, fin: 23.3, cases: [], nuit: 0.6 },
+    { t: 23.8, fin: 25.2, cases: ['d5'], nuit: 0.6 },
+    { t: 29.1, fin: 30.1, cases: [], nuit: 0.6 },
+    { t: 33.6, fin: 35.2, cases: ['d5'], nuit: 0.6 },
+    { t: 35.4, fin: 38.2, cases: [], nuit: 0.62 },
+    { t: 38.55, fin: 39.6, cases: ['e8'], nuit: 0.6 },
+  ],
+  ralentis: [{ t: 22.8, fin: 23.45, vitesse: 0.45 }, { t: 29.8, fin: 30.45, vitesse: 0.45 }, { t: 38, fin: 38.7, vitesse: 0.4 }],
+  plans: [
+    // Le pion c2, le cavalier b1, le fou f1, la case d5, puis le nom devant le manoir.
+    { t: 0, de: [-2.9, 1.1, 0], a: [-2.7, 1.05, -0.1], vise: { case: 'c2', h: 0.7 }, focale: 20, flou: 1.6 },
+    { t: 0.75, de: [-4.9, 1.7, 1.2], a: [-4.6, 1.65, 1.1], vise: { case: 'b1', h: 1.1 }, focale: 20, flou: 1.6 },
+    { t: 1.5, de: [3.9, 1.9, 0.6], a: [3.6, 1.85, 0.6], vise: { case: 'f1', h: 1.2 }, focale: 20, flou: 1.6 },
+    { t: 2.25, de: [1.8, 3.6, 3.2], a: [1.5, 3.4, 2.9], vise: { case: 'd5', h: 0.1 }, focale: 34, flou: 0.8 },
+    { t: 3, de: [0.5, 2, 9.8], a: [0.1, 2.1, 8.6], vise: [0, 2, -4], net: [0, 2, -8.5], netA: [0, 2, -8.5], focale: 34, flou: 0.8, allure: 'freine' },
+    // c4 : le pion regarde d5 de côté.
+    { t: 5, de: [-4.8, 2.4, 3.6], a: [-4.4, 2.2, 3.2], vise: { piece: 'c2', h: 0.5 }, focale: 34, flou: 0.8 },
+    { t: 6, de: [2.6, 4.6, 3.6], a: [2.1, 4.4, 3.4], vise: [-0.8, 0.1, 0], focale: 34, flou: 0.4, allure: 'doux' },
+    { t: 8.25, de: [4.6, 4.4, 3.4], a: [4.2, 4.2, 3], vise: [0.2, 0.2, -0.4], focale: 40, flou: 0.5 },
+    { t: 9.25, de: [-4.8, 4, 4.4], a: [-4.4, 3.8, 4], vise: [-1.4, 0.4, 1], focale: 38, flou: 0.5 },
+    { t: 10, de: [2.2, 5.2, 4], a: [1.8, 5, 3.8], vise: [-0.9, 0, 0.4], focale: 36, flou: 0.4, allure: 'doux' },
+    // La porte s'ouvre pour le fou, puis les trois gardiens ensemble.
+    { t: 11.25, de: [5.4, 4.6, 5.6], a: [5, 4.4, 5.2], vise: [0.9, 0.3, 0.6], focale: 42, flou: 0.4 },
+    { t: 12.5, de: [5.4, 3.4, 4.6], a: [5.1, 3.2, 4.3], vise: [2.3, 0.6, 2.4], focale: 36, flou: 0.6 },
+    { t: 13.25, de: [-2.2, 6.8, 5], a: [-1.4, 6.6, 4.8], vise: [0.8, 0, 0.7], focale: 43, flou: 0.3, allure: 'doux' },
+    { t: 16, de: [3.4, 4.6, 3.4], a: [3, 4.4, 3], vise: [-0.6, 0.2, -0.6], focale: 38, flou: 0.5 },
+    { t: 18.25, de: [-4.4, 5, 3.8], a: [-4, 4.8, 3.4], vise: [0.2, 0.2, -0.5], focale: 42, flou: 0.4, allure: 'doux' },
+    { t: 20.25, de: [-1.2, 6, 3.6], a: [-0.8, 5.8, 3.2], vise: [0.8, 0, -0.8], focale: 40, flou: 0.4, allure: 'doux' },
+    // Il regarde ailleurs ; le cavalier prend.
+    { t: 22, de: [-2.4, 6.4, 5], a: [-2, 6.2, 4.6], vise: [0, 0.1, 0], focale: 42, flou: 0.4, allure: 'doux' },
+    { t: 23, de: [3, 3.4, 3], a: [2.6, 3.1, 2.7], vise: { piece: 'b1', h: 0.8 }, focale: 42, flou: 0.7 },
+    { t: 24, de: [-1.8, 6, 4.8], a: [-1.4, 5.8, 4.4], vise: [0.8, 0, 0.6], focale: 40, flou: 0.4, allure: 'doux' },
+    { t: 25, de: [-4.6, 5.8, 5.2], a: [-4.2, 5.6, 4.8], vise: [0.1, 0.2, -0.2], focale: 50, flou: 0.4 },
+    { t: 26.5, de: [5.2, 4.8, 3], a: [4.8, 4.6, 2.6], vise: [1.2, 0.3, -0.6], focale: 42, flou: 0.4 },
+    // Il donne tout : son fou, puis sa dame.
+    { t: 27.25, de: [3.8, 6.4, 6], a: [3.5, 6.2, 5.6], vise: [0.9, 0.1, 1.5], focale: 42, flou: 0.4 },
+    { t: 28.75, de: [5.4, 6, 3], a: [5, 5.8, 2.6], vise: [0.9, 0, 0.4], focale: 43, flou: 0.3, allure: 'doux' },
+    { t: 30.25, de: [-1.3, 4.2, 3.2], a: [-1.1, 3.9, 2.9], vise: [0.9, 0.6, -1.2], focale: 42, flou: 0.6 },
+    { t: 31, de: [-4.6, 6, 3.8], a: [-4.2, 5.8, 3.4], vise: [-0.2, 0.2, -1], focale: 48, flou: 0.4 },
+    { t: 33.5, de: [2.8, 5.8, 3.4], a: [2.4, 5.6, 3], vise: [-0.2, 0, -0.9], focale: 42, flou: 0.4, allure: 'doux' },
+    // Le cavalier revient, la dame passe, le roi n'a plus rien.
+    { t: 34.75, de: [2.6, 3.8, 2.4], a: [2.2, 3.5, 2.1], vise: { piece: 'b1', h: 0.6 }, focale: 44, flou: 0.6 },
+    { t: 35.5, de: [2.2, 6.2, 2.4], a: [1.8, 6, 2.1], vise: [-0.4, 0, -1.8], focale: 42, flou: 0.4, allure: 'doux' },
+    { t: 38, de: [3.4, 5.6, 1.6], a: [3, 5.4, 1.2], vise: [0.1, 0.2, -2.5], focale: 46, flou: 0.4, allure: 'freine' },
+    { t: 39.5, de: [3.4, 3.4, 1.4], a: [0.4, 3.6, 10.6], vise: [0.8, 0.5, -3], viseA: [0.6, 4.2, -8], net: { case: 'e8', h: 0.3 }, netA: [0, 5, -26], focale: 38, flou: 0.7, allure: 'doux' },
+  ],
+};
