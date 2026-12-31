@@ -126,6 +126,23 @@ describe.each(NOMS)('film %s', (nom) => {
       expect(P.plans.some((q) => q.t === p.vol!.fin)).toBe(true);
     }
   });
+  test('une pièce prise se couche sur la table, à côté du plateau', () => {
+    for (const p of d.pistes) if (p.vol) {
+      const e = etatA(d, p.vol.fin - 0.02)[d.pistes.indexOf(p)]!, u = d.monde(p.vol.fin) - d.monde(p.vol.t);
+      expect(e.y, `${p.type} de ${p.case}`).toBeGreaterThan(-0.4);
+      if (u > p.vol.chute + 0.4) expect(Math.max(Math.abs(e.x), Math.abs(e.z)), `${p.type} de ${p.case}`).toBeGreaterThan(4.55);
+    }
+  });
+  test('le roi mat se couche sur l’échiquier, sans entrer dans une autre pièce', () => {
+    if (!P.chute) return;
+    const es = etatA(d, P.chute.t + 2), k = es[d.pistes.findIndex((p) => p.chute)]!, [vx, vz] = P.chute.vers;
+    expect(Math.hypot(vx, vz)).toBeCloseTo(1, 1);
+    for (const h of [0, 0.5, 1, 1.5, 2.1]) {
+      const x = k.x + vx * h, z = k.z + vz * h;
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(4.6);
+      for (const e of es) if (e !== k && e.visible) expect(Math.hypot(e.x - x, e.z - z), `${e.type} à ${h}`).toBeGreaterThan(0.43);
+    }
+  });
   test('chaque coup s’entend, au moment où il touche', () => {
     for (const x of P.coups) {
       const e = d.evenements.filter((q) => q.t === x.t && (q.quoi === 'pose' || q.quoi === 'prise'));

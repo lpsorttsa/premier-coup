@@ -16,7 +16,7 @@ export const ITALIAN: Partition = {
   decor: 'pise',
   aube: 0.2,
   musique,
-  ambiance: { fond: 0x24100c, cle: 0xffd2a0, contre: 0xffa070, ville: 0xffa850 },
+  ambiance: { fond: 0x24100c, cle: 0xffd2a0, contre: 0xffd2b4, ville: 0xffa850 },
   coups: [
     { t: 6.4, san: 'e4', d: 0.6, impact: true }, { t: 7.2, san: 'e5', d: 0.5 }, { t: 8.4, san: 'Nf3', d: 0.6 }, { t: 9.2, san: 'Nc6', d: 0.5 },
     { t: 10.4, san: 'Bc4', d: 0.8, impact: true },
@@ -26,7 +26,7 @@ export const ITALIAN: Partition = {
     { t: 33.2, san: 'Bxf7+', d: 0.5, impact: true }, { t: 34.4, san: 'Ke7', d: 0.4 },
     { t: 35.6, san: 'Nd5#', d: 0.8, saut: 1.2, impact: true },
   ],
-  chute: { t: 38.5, d: 1.05, case: 'e7', vers: -1 },
+  chute: { t: 38.5, d: 1.05, case: 'e7', vers: [-0.97, -0.26] },
   textes: [
     { t: 0.8, fin: 3.4, texte: 'Avec les Blancs, vise le point faible.' },
     { t: 6, fin: 7.6, texte: 'Tu joues e4, il répond e5.' },
@@ -47,7 +47,7 @@ export const ITALIAN: Partition = {
     { t: 25.9, fin: 28.2, de: 'h5', a: 'd1' },
     { t: 28.4, fin: 30.4, de: 'c4', a: 'f7' }, { t: 28.8, fin: 30.4, de: 'e5', a: 'f7' },
     { t: 32, fin: 33, de: 'c4', a: 'f7' },
-    { t: 35.8, fin: 37.3, de: 'f7', a: ['e6', 'e8'] }, { t: 36, fin: 37.3, de: 'e5', a: 'd7' }, { t: 36.2, fin: 37.3, de: 'd5', a: ['e7', 'f6'] },
+    { t: 35.8, fin: 36.45, de: 'f7', a: ['e6', 'e8'] }, { t: 36.25, fin: 36.9, de: 'e5', a: 'd7' }, { t: 36.7, fin: 37.35, de: 'd5', a: ['e7', 'f6'] },
   ],
   lumieres: [
     { t: 10.7, fin: 13.4, cases: [], nuit: 0.68 }, { t: 13.1, fin: 16.2, cases: ['e8'], nuit: 0.68 },
@@ -64,7 +64,7 @@ export const ITALIAN: Partition = {
     { t: 0, de: [0.3, 1.5, 6.4], a: [0.8, 1.55, 6.1], vise: { case: 'f1', h: 1.3 }, focale: 17, flou: 1.5 },
     { t: 1.2, de: [2.3, 1.1, 0.6], a: [2.1, 1.05, 0.2], vise: { case: 'f7', h: 0.6 }, focale: 19, flou: 1.6 },
     { t: 2.4, de: [1.6, 1.9, 1.2], a: [1.4, 1.9, 0.8], vise: { case: 'e8', h: 1.6 }, focale: 19, flou: 1.6 },
-    { t: 3.6, de: [0.5, 1, 9.8], a: [0.1, 1.15, 8.6], vise: [0, 2, -4], net: { case: 'd1', h: 1 }, netA: [0, 2, -5.6], focale: 34, flou: 0.8, allure: 'freine' },
+    { t: 3.6, de: [0.5, 2, 9.8], a: [0.1, 2.1, 8.6], vise: [0, 2, -4], net: [0, 2, -8.5], netA: [0, 2, -8.5], focale: 34, flou: 0.8, allure: 'freine' },
     // Les premiers coups.
     { t: 5.6, de: [2.85, 2.52, -1.87], a: [2.29, 1.64, -1.4], vise: { piece: 'e2', h: 0.65 }, focale: 34, flou: 0.9 },
     { t: 6.8, de: [-1.97, 2.76, 2.33], a: [-1.96, 1.92, 2.19], vise: { piece: 'e7', h: 0.55 }, focale: 34, flou: 0.9 },
@@ -86,7 +86,7 @@ export const ITALIAN: Partition = {
     { t: 30.6, de: [1.3, 2.3, 0.1], a: [1.1, 2.2, 0.3], vise: [-0.3, 0.8, 3.4], focale: 40, flou: 0.7 },
     { t: 32, de: [4.7, 2.9, 0.5], a: [4.41, 2.21, -0.15], vise: [0.9, 0.3, -1.9], viseA: { case: 'f7', h: 0.8 }, net: { case: 'f7', h: 0.7 }, focale: 40, flou: 0.6, allure: 'doux' },
     { t: 34, de: [4.16, 2.65, 0.98], a: [3.94, 2.5, 0.65], vise: [0.8, 0.8, -2.6], focale: 36, flou: 0.6 },
-    { t: 35, de: [2.9, 2.5, 2], a: [2.7, 2.3, 1.7], vise: [0.2, 0.7, -1.6], focale: 40, flou: 0.5 },
+    { t: 35, de: [3.6, 3.1, 3], a: [3.3, 2.9, 2.7], vise: [-0.3, 1, -1.4], focale: 40, flou: 0.5 },
     { t: 35.8, de: [2.8, 4.5, 1.9], a: [2.3, 4.3, 1.5], vise: [0.4, 0.3, -2], net: { case: 'e7', h: 1 }, focale: 38, flou: 0.3, allure: 'doux' },
     { t: 37.4, de: [3.1, 2.68, 1.84], a: [2.76, 2.51, 1.51], vise: [0.3, 0.8, -2.3], focale: 38, flou: 0.6 },
     { t: 38.8, de: [-1.4, 2.4, 3.4], a: [0.6, 3.6, 10.6], vise: [0.5, 0.6, -2.5], viseA: [-1.6, 3.9, -8], net: { case: 'e7', h: 0.3 }, focale: 36, flou: 0.7, allure: 'doux' },

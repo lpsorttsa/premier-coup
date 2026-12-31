@@ -47,8 +47,8 @@ export interface Partition {
   decor: NomDecor;
   accroche: string;
   coups: Coup[];
-  /** Seulement si la partie finit par un mat. Le roi tombe vers la gauche (-1) ou la droite (1) de l'échiquier ; `t` : il touche le bois. */
-  chute?: { t: number; d: number; case: string; vers: -1 | 1 };
+  /** Seulement si la partie finit par un mat. `vers` : le sens de la chute, en x et z (longueur 1), là où rien ne le gêne ; `t` : il touche le bois. */
+  chute?: { t: number; d: number; case: string; vers: [number, number] };
   /** `*e5*` : le mot prend la couleur des rayons. */
   textes: { t: number; fin: number; texte: string; grand?: boolean }[];
   /** L'outil principal pour montrer « contrôle ». Les tests vérifient que la pièce garde vraiment la case, du début à la fin. */

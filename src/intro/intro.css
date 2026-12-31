@@ -7,12 +7,6 @@
 .bandes { position: absolute; inset: 0; pointer-events: none; border-block: clamp(28px, 8vh, 92px) solid #020406; transition: border-width .8s ease-in-out; }
 @media (orientation: portrait) { .bandes { border-width: 0; } }
 .final .bandes { border-width: 0; }
-/* Il tient à côté du carré central, que chaque plan garde lisible : à gauche quand l'écran est couché, au-dessus quand il est debout. */
-.suivi { position: absolute; z-index: 1; left: max(24px, env(safe-area-inset-left)); top: calc(clamp(28px, 8vh, 92px) + 16px); width: clamp(150px, min(50vw - 50vh + 20px, 46vh), 340px); border-radius: 8px; box-shadow: 0 0 0 1px #ffffff2e, 0 10px 34px #000a; opacity: 0; transition: opacity .5s ease-out; pointer-events: none; }
-.suivi.visible { opacity: 1; }
-.suivi .echiquier { border-radius: 8px; }
-.suivi :is(.rang, .col) { display: none; }
-@media (orientation: portrait) { .suivi { left: 16px; top: max(14px, env(safe-area-inset-top)); width: min(50vw, max(50vh - 50vw - 26px, 23vh)); } }
 .passer { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 44px; padding: 8px 20px; border-radius: 22px; background: #05080dcc; box-shadow: inset 0 0 0 1px #ffffff3d; font-weight: 600; }
 .prepare { position: absolute; z-index: 2; inset: 0; margin: auto; width: max-content; height: max-content; color: #ffffffb3; animation: prepare .4s 1.2s both; }
 @keyframes prepare { from { opacity: 0; } }
@@ -23,6 +17,7 @@
 .geante { bottom: clamp(36px, 10vh, 104px); padding: 0 24px; background: none; font-size: clamp(76px, min(21vw, 20vh), 190px); line-height: 1; letter-spacing: -.05em; }
 @keyframes parait { from { opacity: 0; transform: translateY(10px); filter: blur(8px); } }
 @keyframes efface { to { opacity: 0; } }
+.intro .fin { color: #fff; }
 .fin { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; animation: monte .9s cubic-bezier(.2, .7, .2, 1); background: radial-gradient(closest-side, #04070bb8, transparent); }
 .fin h1 { font-size: clamp(46px, 9vw, 124px); letter-spacing: -.045em; line-height: 1; }
 .fin p { font-size: clamp(20px, 2vw, 26px); }

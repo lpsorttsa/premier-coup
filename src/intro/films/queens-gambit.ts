@@ -69,13 +69,13 @@ export const QUEENS_GAMBIT: Partition = {
     { t: 5.5, de: [1.96, 2.61, -1.84], a: [1.52, 1.67, -1.29], vise: { piece: 'd2', h: 0.65 }, focale: 36, flou: 0.9 },
     { t: 6.5, de: [3.87, 2.27, 2.05], a: [3.53, 2.1, 1.72], vise: [-0.5, 0.4, -0.3], focale: 36, flou: 0.8 },
     { t: 7.5, de: [-4.75, 2.11, 0.15], a: [-4.3, 1.68, -0.06], vise: { piece: 'c2', h: 0.6 }, focale: 38, flou: 1, allure: 'freine' },
-    { t: 8.75, de: [-3.4, 4.6, 3.2], a: [-2.8, 4.4, 2.8], vise: [-0.9, 0.1, 0], net: { case: 'd5', h: 0.4 }, focale: 34, flou: 0.4, allure: 'doux' },
+    { t: 8.75, de: [-4.6, 4.4, -1.2], a: [-4.1, 4.3, -1], vise: [-0.9, 0.1, 0], net: { case: 'd5', h: 0.4 }, focale: 34, flou: 0.4, allure: 'doux' },
     // Il prend : d5 se vide.
     { t: 11.25, de: [1, 2.5, -2.1], a: [0.8, 2.4, -1.9], vise: [-1, 0.4, 0.2], focale: 38, flou: 0.6 },
     { t: 12.5, de: [1.6, 5.4, 3.8], a: [0.6, 5.2, 3.4], vise: [-0.4, 0, 0], net: { case: 'd5' }, focale: 36, flou: 0.4, allure: 'doux' },
     // e3 ouvre la porte du fou.
-    { t: 15, de: [4.9, 4.9, 0.2], a: [4.4, 5, 0], vise: [0.1, 0, 1.9], net: { case: 'd3' }, focale: 40, flou: 0.4, allure: 'doux' },
-    { t: 18, de: [-4.4, 3.8, -2.2], a: [-4, 3.8, -1.8], vise: [-1.7, 0.2, 0], net: { case: 'c4', h: 0.4 }, focale: 34, flou: 0.5, allure: 'doux' },
+    { t: 15, de: [3.4, 5.8, -2.2], a: [2.8, 5.8, -2.3], vise: [-0.3, 0, 1.6], net: { case: 'd3' }, focale: 40, flou: 0.4, allure: 'doux' },
+    { t: 18, de: [-4.6, 3.8, 2.4], a: [-4.2, 3.8, 2], vise: [-1.7, 0.2, 0], net: { case: 'c4', h: 0.4 }, focale: 34, flou: 0.5, allure: 'doux' },
     // a4 casse la chaîne.
     { t: 20.75, de: [-5.9, 1.4, 2.4], a: [-5.85, 1.69, 2.18], vise: { piece: 'a2', h: 0.6 }, focale: 38, flou: 0.9, allure: 'freine' },
     { t: 21.75, de: [-4.6, 4.4, 2.6], a: [-4, 4.3, 2.2], vise: [-2.4, 0.1, -0.2], net: { case: 'b5', h: 0.4 }, focale: 34, flou: 0.4, allure: 'doux' },
@@ -84,7 +84,7 @@ export const QUEENS_GAMBIT: Partition = {
     { t: 26, de: [3, 3.51, -2.16], a: [2.84, 2.45, -2.08], vise: { piece: 'd1', h: 1 }, focale: 38, flou: 0.9, allure: 'freine' },
     // Vu du coin de la tour : elle est coincée devant, la dame au bout du rayon.
     { t: 27.25, de: [-7.1, 3.25, -6.4], a: [-6.95, 3.15, -6.25], vise: [-1.6, -0.05, -1.6], net: { case: 'b7' }, focale: 44, flou: 0, allure: 'doux' },
-    { t: 29.75, de: [-0.9, 2.2, 1.2], a: [-0.7, 2, 0.8], vise: [-2.2, 0.6, -2.6], net: { case: 'c6', h: 0.9 }, focale: 40, flou: 0.7 },
+    { t: 29.75, de: [-5, 3, 0.5], a: [-4.6, 2.8, 0.2], vise: [-1.7, 1.1, -1.9], net: { case: 'c6', h: 0.9 }, focale: 46, flou: 0.7 },
     { t: 31.25, de: [2.3, 2.3, -0.6], a: [2, 2.2, -0.8], vise: { case: 'c6', h: 0.8 }, focale: 42, flou: 0.7 },
     { t: 32.5, de: [3.8, 4.6, 5], a: [3.2, 4.4, 4.8], vise: [-0.6, 0.2, -0.4], focale: 42, flou: 0.4 },
     { t: 34, de: [1.1, 2.1, -1.8], a: [0.9, 2, -1.6], vise: { case: 'c4', h: 0.7 }, focale: 40, flou: 0.7 },

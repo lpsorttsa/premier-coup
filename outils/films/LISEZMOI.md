@@ -7,4 +7,4 @@ Une fois, dans un dossier temporaire : `npm i puppeteer-core`, puis `export OUTI
 - `cas.mjs`, `cas-son.mjs`, `cale.mjs` : cas difficiles et écart son/image, contre une version bâtie (`npx vite build --outDir <dossier>`, puis `node outils/films/servir.mjs <dossier>`, port 5199). Écart normal : environ -17 ms, une image. Ils ouvrent le London ; changer l'adresse pour un autre film.
 - `chercher.py` : cherche de vraies parties courtes qui finissent en mat et montrent l'idée (voir en tête du fichier). Une minute par essai.
 - Musique : `PYTHON=<un Python avec numpy et scipy> outils/musique/faire.sh <id>` ; les instruments sont dans `outils/musique/orchestre.py`.
-- `FILM=london LARG=480 node outils/films/ecran.mjs sortie.jpg 1440 900 4 6.5 14 26…` : comme `planche.mjs`, mais le vrai écran (textes, petit échiquier, « Passer »), à la taille voulue. `LARG` : largeur de chaque image.
+- `FILM=london LARG=480 node outils/films/ecran.mjs sortie.jpg 1440 900 4 6.5 14 26…` : comme `planche.mjs`, mais le vrai écran (textes, « Passer »), à la taille voulue. `LARG` : largeur de chaque image.

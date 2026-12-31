@@ -28,7 +28,7 @@ export const FRENCH: Partition = {
     { t: 32.5, san: 'Ne2', d: 0.3 }, { t: 33, san: 'Bc6', d: 0.4, impact: true }, { t: 34.25, san: 'Bf4', d: 0.3 }, { t: 34.75, san: 'Qd5', d: 0.3, impact: true },
     { t: 35.5, san: 'Rc1', d: 0.4 }, { t: 36.75, san: 'Qg2#', d: 0.75, impact: true },
   ],
-  chute: { t: 37.85, d: 1.05, case: 'g1', vers: 1 },
+  chute: { t: 37.85, d: 1.05, case: 'g1', vers: [1, 0] },
   textes: [
     { t: 1.25, fin: 3.4, texte: 'Contre e4, tu vises une case : *d4*.' },
     { t: 6, fin: 7.5, texte: 'Les Blancs jouent e4.' },
@@ -60,7 +60,7 @@ export const FRENCH: Partition = {
     { t: 2.25, fin: 3.45, cases: ['d4'], nuit: 0.5 },
     { t: 7.7, fin: 9.6, cases: [], nuit: 0.65 },
     { t: 11.7, fin: 14.2, cases: ['d4'], nuit: 0.7 },
-    { t: 14.25, fin: 15.3, cases: ['c8'], nuit: 0.45 },
+    { t: 14.25, fin: 16.3, cases: ['c8'], nuit: 0.45 },
     { t: 14.25, fin: 16.9, cases: [], nuit: 0.45 },
     { t: 16.6, fin: 19.5, cases: [], nuit: 0.68 },
     { t: 21.7, fin: 24.1, cases: [], nuit: 0.72 },
@@ -75,7 +75,7 @@ export const FRENCH: Partition = {
     // Le fou derrière ses pions, la dame, puis la case d4, vide.
     { t: 0, de: [1.1, 1.5, -0.4], a: [0.7, 1.45, -0.7], vise: { case: 'c8', h: 1.15 }, focale: 22, flou: 1.6 },
     { t: 1.25, de: [2.2, 1.9, -6.6], a: [1.9, 1.85, -6.4], vise: { case: 'd8', h: 1.6 }, focale: 18, flou: 1.6 },
-    { t: 2.25, de: [-2.9, 1.7, -2.1], a: [-2.5, 1.5, -1.7], vise: { case: 'd4', h: 0.1 }, focale: 30, flou: 1 },
+    { t: 2.25, de: [-2.9, 1.7, -2.1], a: [-2.5, 1.5, -1.7], vise: { case: 'd4', h: 0.1 }, focale: 21, flou: 1 },
     { t: 3.5, de: [1, 6, -11.6], a: [0.2, 6.6, -10.4], vise: [0, 8, 4], net: [0, 4, 9], focale: 47, flou: 0.5, allure: 'freine' },
     // e4, e6, d4, d5, e5.
     { t: 5.5, de: [4.31, 2.35, 0.4], a: [3.97, 1.91, 0.39], vise: { piece: 'e2', h: 0.6 }, focale: 34, flou: 0.9 },
@@ -86,12 +86,12 @@ export const FRENCH: Partition = {
     // Le prix : le fou, derrière e6.
     { t: 14.25, de: [-4, 5, -0.2], a: [-3.8, 4.7, -0.4], vise: [-0.65, -0.05, -2.6], net: { case: 'c8', h: 0.8 }, focale: 38, flou: 0.3, allure: 'doux' },
     // Tout sur d4.
-    { t: 16.25, de: [0.2, 6.1, -4.4], a: [-0.9, 5.9, -4.2], vise: [-0.9, 0, -0.3], net: { case: 'd4', h: 0.3 }, focale: 36, flou: 0.4, allure: 'doux' },
+    { t: 16.25, de: [0.2, 6.1, -4.4], a: [0.4, 5.9, -4.2], vise: [-0.9, 0, -0.3], net: { case: 'd4', h: 0.3 }, focale: 36, flou: 0.4, allure: 'doux' },
     { t: 19.5, de: [4.2, 3.4, -3], a: [3.8, 3.2, -2.8], vise: [-0.8, 0.3, 0], focale: 40, flou: 0.6 },
     { t: 21.75, de: [-1.4, 6.2, -4.2], a: [-0.9, 5.9, -3.7], vise: [-1.1, 0, -0.2], net: { case: 'd4', h: 0.3 }, focale: 36, flou: 0.4, allure: 'doux' },
-    { t: 24, de: [5.2, 2.2, -0.4], a: [4.9, 2, -0.1], vise: [1.4, 0.6, 2.6], focale: 38, flou: 0.6 },
-    { t: 25.25, de: [-4.4, 2.2, 1.2], a: [-3.8, 1.8, 0.9], vise: [-0.6, 0.65, 0.2], net: { case: 'd4', h: 0.6 }, focale: 38, flou: 0.7, allure: 'doux' },
-    { t: 27.75, de: [-1, 4.6, -4], a: [-0.7, 4.3, -3.6], vise: [0, 0.4, 0.1], net: { case: 'd4', h: 0.9 }, focale: 38, flou: 0.6 },
+    { t: 24, de: [6, 3, -0.6], a: [5.7, 2.8, -0.3], vise: [1.4, 0.8, 2.6], focale: 38, flou: 0.6 },
+    { t: 25.25, de: [-5.2, 2.7, 1.4], a: [-4.6, 2.3, 1.1], vise: [-0.6, 0.8, 0.2], net: { case: 'd4', h: 0.6 }, focale: 38, flou: 0.7, allure: 'doux' },
+    { t: 27.75, de: [3.6, 4.2, 2.4], a: [3.3, 4, 2.1], vise: [0, 0.4, 0.1], net: { case: 'd4', h: 0.9 }, focale: 38, flou: 0.6 },
     { t: 29.5, de: [4.2, 2.33, -2.18], a: [3.97, 2.2, -1.84], vise: { case: 'e5', h: 0.8 }, focale: 38, flou: 0.8 },
     // Ton pion passe, le fou sort.
     { t: 31, de: [-4.6, 2.1, -1.9], a: [-4.64, 2.37, -1.74], vise: { case: 'd4', h: 0.6 }, focale: 38, flou: 0.7 },

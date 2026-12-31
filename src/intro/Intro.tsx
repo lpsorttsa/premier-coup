@@ -8,8 +8,6 @@ import './intro.css';
 
 /** « dame : tout » ne se coupe jamais avant le deux-points. */
 const insecable = (x: string) => x.replace(/ ([:;!?»])/g, '\u00a0$1');
-/** Le temps qu'une pièce met à glisser sur l'échiquier à plat (styles.css). */
-const GLISSE = 0.2;
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Un film : en 3D si possible, sinon la même partition sur l'échiquier à plat. */
@@ -123,13 +121,11 @@ export default function Intro({ opening, bouton, son, finir, quitter }: { openin
   const eclairees = [...lumiere?.cases ?? [], ...rayons.flatMap(ciblesDe)];
   const final = t >= P.final, lieu = t >= P.lieu.t && t < P.lieu.fin;
   useEffect(() => { if (final) suite.current?.focus({ preventScroll: true }); }, [final]);
-  // La même partie, à plat, dans un coin du film : on suit la position même pendant un gros plan. Ses pièces partent un peu avant, pour se poser avec celles du film.
-  const suivie = fenA(d, t + GLISSE), traits = rayons.flatMap((x) => ciblesDe(x).map((a) => x.de + a));
-  const suivi = useMemo(() => <Echiquier fen={suivie.fen} dernierCoup={suivie.coup || undefined} cases={eclairees} fleches={traits} retourne={P.camp === 'b'} />, [suivie, eclairees.join(), traits.join(), P]);
+  const traits = rayons.flatMap((x) => ciblesDe(x).map((a) => x.de + a));
   return (
     <main class={`intro m${mode}${final ? ' final' : ''}`}>
       {mode === '3d'
-        ? <><canvas ref={toile} class={pret ? 'pret' : ''} aria-hidden="true" /><div class={`suivi${t >= P.lieu.fin && !final ? ' visible' : ''}`} aria-hidden="true">{suivi}</div></>
+        ? <canvas ref={toile} class={pret ? 'pret' : ''} aria-hidden="true" />
         : <div class="plat"><Echiquier fen={vue.fen} dernierCoup={vue.coup || undefined} cases={eclairees} fleches={traits} retourne={P.camp === 'b'} nom="La partie du film" /></div>}
       <div class="bandes" aria-hidden="true" />
       {lance && !pret && mode === '3d' && <p class="prepare">Préparation du film…</p>}

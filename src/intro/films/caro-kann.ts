@@ -25,7 +25,7 @@ export const CARO_KANN: Partition = {
     { t: 30.5, san: 'Qe1' }, { t: 31, san: 'Qa5' }, { t: 31.5, san: 'a3' }, { t: 32.25, san: 'Qa4', impact: true }, { t: 34.5, san: 'h3', d: 0.3 },
     { t: 36.5, san: 'Qc2#', d: 1, impact: true },
   ],
-  chute: { t: 37.6, d: 1.05, case: 'c1', vers: -1 },
+  chute: { t: 37.6, d: 1.05, case: 'c1', vers: [-1, 0] },
   textes: [
     { t: 6, fin: 7.6, texte: 'Les Blancs jouent e4.' },
     { t: 8.25, fin: 10.5, texte: 'Tu réponds c6, pour préparer d5.' },
@@ -57,10 +57,10 @@ export const CARO_KANN: Partition = {
   ralentis: [{ t: 19, fin: 19.8, vitesse: 0.45 }, { t: 35.5, fin: 36.4, vitesse: 0.35 }, { t: 36.5, fin: 37.6, vitesse: 0.5 }],
   plans: [
     // Le fou, le cavalier, le roi, puis le titre devant la porte de Brandebourg.
-    { t: 0, de: [-0.5, 1.45, -5.6], a: [-1, 1.5, -5.4], vise: { case: 'c8', h: 1.32 }, focale: 17, flou: 1.6 },
+    { t: 0, de: [-0.5, 1.45, -5.6], a: [-1, 1.5, -5.4], vise: { case: 'c8', h: 1.4 }, focale: 22, flou: 1.6 },
     { t: 1.25, de: [-4.9, 1.75, -1.3], a: [-4.6, 1.7, -1.05], vise: { case: 'b8', h: 1.15 }, focale: 19, flou: 1.6 },
     { t: 2.5, de: [0.85, 1.42, -5.75], a: [0.72, 1.46, -5.62], vise: { case: 'e8', h: 1.98 }, focale: 17, flou: 1.6 },
-    { t: 3.5, de: [-0.5, 1, -9.8], a: [-0.1, 1.15, -8.6], vise: [0, 2, 4], net: { case: 'd8', h: 1 }, netA: [0, 2, 5.6], focale: 34, flou: 0.8, allure: 'freine' },
+    { t: 3.5, de: [-0.5, 2, -9.8], a: [-0.1, 2.1, -8.6], vise: [0, 2, 4], net: [0, 2, 8.5], netA: [0, 2, 8.5], focale: 34, flou: 0.8, allure: 'freine' },
     // e4, c6, d4, d5.
     { t: 5.5, de: [-0.9, 0.7, -2.3], a: [-0.5, 0.7, -2], vise: { piece: 'e2', h: 0.65 }, focale: 36, flou: 0.9 },
     { t: 7.25, de: [-4, 1.2, -0.2], a: [-3.7, 1.1, -0.5], vise: { piece: 'c7', h: 0.55 }, focale: 34, flou: 1 },
@@ -73,20 +73,20 @@ export const CARO_KANN: Partition = {
     { t: 17.25, de: [-4.8, 2.6, -2], a: [-4.3, 2.4, -1.5], vise: [0.1, 0.4, 0.3], focale: 38, flou: 0.6 },
     { t: 18.75, de: [4.4, 2.4, 1.9], a: [4.2, 2.2, 1.2], vise: { piece: 'c8', h: 0.85 }, focale: 40, flou: 1.1, allure: 'freine' },
     { t: 20.25, de: [-1.3, 3.6, -3.9], a: [-0.9, 3.4, -3.5], vise: [1, 0.2, 0], net: { case: 'f5', h: 0.8 }, focale: 34, flou: 0.6 },
-    { t: 22.25, de: [5.6, 2.2, -4.2], a: [5.4, 2.1, -3.9], vise: [2, 0.5, -0.4], focale: 38, flou: 0.6 },
+    { t: 22.25, de: [5.4, 2.4, -2.8], a: [5.2, 2.3, -2.5], vise: [2, 0.5, -0.4], focale: 38, flou: 0.6 },
     { t: 23.25, de: [2.6, 6.2, -5.4], a: [1.6, 6.2, -5], vise: [0.5, 0, 0.3], focale: 42, flou: 0.3, allure: 'doux' },
     // Tout le monde sort, en vitesse.
     { t: 25.5, de: [-5.2, 4.2, -5.6], a: [-4.9, 4, -5.8], vise: [0, 0, 0], focale: 40, flou: 0.4 },
-    { t: 26.5, de: [5.4, 1.9, 0.6], a: [5, 1.7, 0.3], vise: [1.5, 0.5, -1.9], net: { case: 'g6', h: 0.9 }, focale: 38, flou: 0.6 },
-    { t: 28.25, de: [-3.4, 3, -4], a: [-3, 2.9, -3.6], vise: [-0.8, 0.3, 1.2], focale: 42, flou: 0.5 },
+    { t: 26.5, de: [4, 3.6, 2.4], a: [3.6, 3.3, 2.1], vise: [1.2, 0.4, -1.8], net: { case: 'g6', h: 0.9 }, focale: 38, flou: 0.6 },
+    { t: 28.25, de: [-5.4, 3.7, -0.6], a: [-5, 3.4, -0.3], vise: [-0.8, 0.3, 1.2], focale: 42, flou: 0.5 },
     { t: 29.5, de: [-5.6, 2, -0.6], a: [-5.3, 1.8, -0.3], vise: [-2.2, 0.7, 1.4], net: { case: 'b4', h: 0.9 }, focale: 38, flou: 0.7 },
-    { t: 30.75, de: [0, 11.5, -0.1], a: [0, 10.6, -0.1], vise: [0, 0, 0], focale: 46, flou: 0, roulis: 8 },
+    { t: 30.75, de: [0, 12, -0.1], a: [0, 11.4, -0.1], vise: [0, 0, 0], focale: 46, flou: 0, roulis: 8 },
     // Trois pièces sur c2.
     { t: 31.75, de: [-1, 2.8, -2.4], a: [-1.2, 2.6, -2.2], vise: { case: 'a4', h: 1.1 }, focale: 50, flou: 0.8 },
-    { t: 32.5, de: [0.9, 6.2, -3.4], a: [0.3, 5.7, -2.8], vise: [-0.2, 0, 0.9], net: { case: 'c2' }, focale: 44, flou: 0.4, allure: 'doux' },
-    { t: 34.75, de: [0.6, 2.2, -0.6], a: [0.2, 1.8, 0], vise: { case: 'c2', h: 0.3 }, viseA: { case: 'c2', h: 0.5 }, focale: 38, flou: 0.9, allure: 'doux' },
+    { t: 32.5, de: [0.6, 8.2, -3], a: [0.1, 7.6, -2.4], vise: [-0.1, 0, 0.3], net: { case: 'c2' }, focale: 50, flou: 0.4, allure: 'doux' },
+    { t: 34.75, de: [0.2, 3.8, -0.6], a: [0, 3.2, 0], vise: { case: 'c2', h: 0.3 }, viseA: { case: 'c2', h: 0.5 }, focale: 38, flou: 0.9, allure: 'doux' },
     { t: 35.5, de: [-5.6, 3.6, -1], a: [-5.1, 3.2, -0.2], vise: { piece: 'd8', h: 0.7 }, focale: 44, flou: 0.9 },
-    { t: 36.75, de: [-4.9, 2.9, 6.2], a: [-4.6, 2.5, 5.9], vise: [-1.9, 0.8, 3], focale: 36, flou: 0.8, allure: 'freine' },
+    { t: 36.75, de: [-4.9, 2.9, 6.2], a: [-4.6, 2.5, 5.9], vise: [-2.5, 0.6, 3.2], focale: 42, flou: 0.8, allure: 'freine' },
     { t: 38.5, de: [-3.4, 2.6, -2], a: [0.8, 3.6, -10.6], vise: [-1.5, 0.6, 3], viseA: [1.6, 3.9, 8], net: { case: 'c1', h: 0.3 }, focale: 36, flou: 0.7, allure: 'doux' },
   ],
 };

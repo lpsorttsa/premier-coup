@@ -27,7 +27,7 @@ export const VIENNA: Partition = {
     { t: 32, san: 'Bxf7+', d: 0.5, impact: true }, { t: 33, san: 'Kxf7', d: 0.5 }, { t: 35, san: 'Bg5+', d: 0.6, impact: true }, { t: 36.333, san: 'Kg7', d: 0.4 },
     { t: 37, san: 'Qf7#', d: 0.5, impact: true },
   ],
-  chute: { t: 38.3, d: 1.05, case: 'g7', vers: 1 },
+  chute: { t: 38.3, d: 1.05, case: 'g7', vers: [0.87, 0.5] },
   textes: [
     { t: 1, fin: 3.4, texte: 'Avec les Blancs, regarde bien la colonne *f*.' },
     { t: 6, fin: 7.8, texte: 'Tu joues e4, il répond e5.' },
@@ -83,9 +83,9 @@ export const VIENNA: Partition = {
     { t: 15.333, de: [4.4, 3.1, 1.9], a: [4.1, 2.9, 1.5], vise: [1.2, 0.4, 0], focale: 38, flou: 0.6 },
     { t: 17, de: [1.9, 6.4, 5.2], a: [1.6, 5.6, 4.6], vise: [1.5, 0, 0.9], focale: 38, flou: 0.3, allure: 'doux' },
     // Vite : tout le monde sort.
-    { t: 19, de: [-4.8, 3.4, 2.8], a: [-4.4, 3.2, 2.4], vise: [0.6, 0.4, 0], focale: 42, flou: 0.5 },
-    { t: 20.5, de: [5.8, 2.6, 0.2], a: [5.4, 2.4, 0.6], vise: [1.2, 0.5, 0.6], focale: 42, flou: 0.6 },
-    { t: 21.5, de: [3.6, 3, 7], a: [3.3, 2.9, 6.6], vise: [1.9, 0.5, 3], focale: 38, flou: 0.7, allure: 'freine' },
+    { t: 19, de: [-4.8, 4.4, 2.8], a: [-4.4, 4.2, 2.4], vise: [0.6, 0.4, 0], focale: 42, flou: 0.5 },
+    { t: 20.5, de: [5.8, 3.5, 0.2], a: [5.4, 3.3, 0.6], vise: [1.2, 0.5, 0.6], focale: 42, flou: 0.6 },
+    { t: 21.5, de: [3.6, 3.2, 8.8], a: [3.3, 3.1, 8.3], vise: [1.9, 1, 3], focale: 38, flou: 0.7, allure: 'freine' },
     { t: 22.333, de: [-0.4, 5.4, 6], a: [0.2, 5.2, 5.8], vise: [1.4, 0.1, 1.6], net: { case: 'f2' }, focale: 38, flou: 0.4, allure: 'doux' },
     { t: 24.5, de: [4.97, 2.06, 0.49], a: [4.64, 1.92, 0.72], vise: { case: 'f3', h: 0.7 }, focale: 38, flou: 0.8 },
     { t: 25.5, de: [-0.2, 3, 5.7], a: [0, 2.8, 5.4], vise: [1, 0.5, 2], focale: 42, flou: 0.8 },
@@ -95,7 +95,7 @@ export const VIENNA: Partition = {
     { t: 30.5, de: [5.2, 2.17, -0.73], a: [4.86, 2.02, -0.51], vise: { case: 'f4', h: 0.7 }, focale: 40, flou: 0.8 },
     { t: 31.5, de: [5.2, 2.68, 0.86], a: [4.1, 2.5, 0], vise: { case: 'f7', h: 0.8 }, focale: 38, flou: 0.8 },
     { t: 34, de: [3.2, 5, 5.4], a: [2.3, 5.4, 4.4], vise: [1.5, 0.3, -0.7], focale: 44, flou: 0.3, allure: 'doux' },
-    { t: 36.167, de: [0.54, 2.65, 2.2], a: [0.66, 2.48, 1.76], vise: [2, 0.8, -2.5], focale: 38, flou: 0.6, allure: 'freine' },
+    { t: 36.167, de: [0.54, 2.65, 2.2], a: [0.66, 2.48, 1.76], vise: [2.8, 0.7, -2.4], focale: 46, flou: 0.6, allure: 'freine' },
     { t: 38.333, de: [2.6, 4.4, 5.6], a: [-0.8, 3.6, 10.6], vise: [1.7, 0.5, -1.5], viseA: [-1.4, 4.6, -8], net: { case: 'g7', h: 0.3 }, focale: 44, flou: 0.6, allure: 'doux' },
   ],
 };

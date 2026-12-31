@@ -28,7 +28,7 @@ export const SICILIAN: Partition = {
     { t: 32.625, san: 'Nd4', d: 1.1, saut: 1.5, impact: true }, { t: 34.875, san: 'Nxd4', d: 0.5 },
     { t: 37.125, san: 'Qh2#', d: 0.8, impact: true },
   ],
-  chute: { t: 38.25, d: 1.05, case: 'g1', vers: 1 },
+  chute: { t: 38.25, d: 1.05, case: 'g1', vers: [1, 0] },
   textes: [
     { t: 1, fin: 3.5, texte: 'Avec les Noirs, garde un œil sur *d4*.' },
     { t: 6, fin: 7.7, texte: 'Les Blancs jouent e4.' },
@@ -48,11 +48,11 @@ export const SICILIAN: Partition = {
   rayons: [
     { t: 10.6, fin: 13, de: 'c5', a: 'd4' },
     { t: 21.95, fin: 23.8, de: 'c6', a: 'd4' },
-    { t: 27.7, fin: 29.2, de: 'c7', a: 'h2' }, { t: 28.1, fin: 30.7, de: 'g4', a: 'h2' },
+    { t: 27.7, fin: 29.2, de: 'c7', a: 'h2' }, { t: 28.1, fin: 29.25, de: 'g4', a: 'h2' },
     { t: 29.3, fin: 30.7, de: 'f3', a: 'h2' },
-    { t: 31.5, fin: 32.6, de: 'c6', a: 'd4' },
+    { t: 31.5, fin: 32.15, de: 'c6', a: 'd4' },
     { t: 32.7, fin: 34.8, de: 'd4', a: ['f3', 'e2'] },
-    { t: 35.1, fin: 37.1, de: 'c7', a: 'h2' }, { t: 35.5, fin: 38.9, de: 'g4', a: 'h2' },
+    { t: 35.3, fin: 37.1, de: 'c7', a: 'h2' }, { t: 35.5, fin: 38.9, de: 'g4', a: 'h2' },
   ],
   lumieres: [
     { t: 10.4, fin: 13.1, cases: [], nuit: 0.72 },
@@ -85,19 +85,19 @@ export const SICILIAN: Partition = {
     // Le cavalier vise d4, puis tout le monde sort.
     { t: 21.1875, de: [-4.9, 3.39, 0.55], a: [-4.52, 2.16, 0.18], vise: { piece: 'b8', h: 0.85 }, focale: 40, flou: 0.9, allure: 'freine' },
     { t: 21.9375, de: [2, 4.8, -4], a: [1.4, 4.6, -3.6], vise: [-0.9, 0.1, -0.4], focale: 38, flou: 0.4, allure: 'doux' },
-    { t: 23.8125, de: [5, 3.8, -5.2], a: [4.6, 3.6, -4.8], vise: [0.2, 0.3, 0.3], focale: 46, flou: 0.4 },
+    { t: 23.8125, de: [5, 5, -5.2], a: [4.6, 4.8, -4.8], vise: [0.2, 0.3, 0.3], focale: 46, flou: 0.2 },
     { t: 25.3125, de: [-5.2, 3, -4], a: [-4.8, 2.8, -3.8], vise: [0.2, 0.4, 0.3], focale: 46, flou: 0.4 },
     { t: 26.625, de: [6.2, 2.67, -1.72], a: [5.75, 2.37, -1.63], vise: { piece: 'g8', h: 0.9 }, focale: 42, flou: 0.8, allure: 'freine' },
     // h2 : deux pièces la visent, un cavalier la garde.
     { t: 27.5625, de: [1.2, 7.2, -5.4], a: [0.6, 6.8, -5.2], vise: [0.9, 0, -1], focale: 53, flou: 0.3, allure: 'doux' },
-    { t: 29.25, de: [6.4, 3.8, 1.3], a: [6.2, 3.6, 1.7], vise: [2.5, 0.1, 1.7], focale: 40, flou: 0.5 },
+    { t: 29.25, de: [6.2, 5.6, 1.3], a: [6, 5.4, 1.7], vise: [2.5, 0.1, 1.7], focale: 40, flou: 0.5 },
     { t: 30.5625, de: [5.8, 1.9, 0], a: [5.6, 1.8, 0.2], vise: [2.8, 0.6, 1.05], focale: 40, flou: 0.7 },
     // Le saut en d4.
-    { t: 31.5, de: [2.5, 3.7, -2.3], a: [2.1, 3.2, -1.9], vise: [-0.9, 0.5, -0.3], viseA: [-0.6, 0.85, 0.3], net: { piece: 'b8', h: 0.8 }, focale: 50, flou: 0.8 },
+    { t: 31.5, de: [2.5, 3.7, -2.3], a: [2.1, 3.2, -1.9], vise: [-0.9, 0.9, -0.3], viseA: [-0.6, 1.2, 0.3], net: { piece: 'b8', h: 0.8 }, focale: 50, flou: 0.8 },
     { t: 32.8125, de: [-3, 4.8, -2], a: [-2.3, 4.6, -1.8], vise: [0.4, 0.2, 1.5], focale: 38, flou: 0.4, allure: 'doux' },
     { t: 34.5, de: [1.6, 2.9, -2.6], a: [1.4, 2.7, -2.4], vise: [0, 0.6, 0.7], focale: 38, flou: 0.8 },
     { t: 35.25, de: [0.4, 7, -5.4], a: [0.9, 6.3, -4.7], vise: [0.9, 0, -0.9], focale: 53, flou: 0.3, allure: 'doux' },
-    { t: 36.5625, de: [6.9, 3.1, 3.7], a: [6.5, 2.7, 3.9], vise: [2.7, 0.5, 2.3], net: { case: 'h2', h: 1 }, focale: 44, flou: 0.35, allure: 'freine' },
+    { t: 36.5625, de: [6.4, 4.2, 6], a: [6.1, 3.9, 5.8], vise: [2.8, 0.4, 2.2], net: { case: 'h2', h: 1 }, focale: 44, flou: 0.35, allure: 'freine' },
     { t: 38.4375, de: [5, 3.4, -1.6], a: [-0.6, 3.8, -10.8], vise: [2.6, 0.6, 2.6], viseA: [1.4, 4.4, 8], net: { case: 'h2', h: 0.6 }, focale: 40, flou: 0.6, allure: 'doux' },
   ],
 };

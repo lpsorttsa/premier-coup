@@ -29,7 +29,7 @@ export const ALIEN_GAMBIT: Partition = {
     { t: 33.75, san: 'Qxe4+', d: 0.3 }, { t: 34, san: 'Kh5', d: 0.25 }, { t: 34.5, san: 'Qf5+', d: 0.3 }, { t: 34.75, san: 'Kh4', d: 0.25, impact: true },
     { t: 36, san: 'g3+', d: 0.3 }, { t: 36.5, san: 'Qxg3', d: 0.4 }, { t: 37.25, san: 'hxg3#', d: 0.5, impact: true },
   ],
-  chute: { t: 38.3, d: 0.95, case: 'h4', vers: 1 },
+  chute: { t: 38.3, d: 0.95, case: 'h4', vers: [0, 1] },
   textes: [
     { t: 0.6, fin: 2.9, texte: 'Avec les Blancs, un piège venu d’ailleurs.' },
     { t: 5.25, fin: 6.75, texte: 'Tu commences par e4.' },
@@ -70,7 +70,7 @@ export const ALIEN_GAMBIT: Partition = {
     { t: 0, de: [1.9, 1.75, 0.6], a: [1.6, 1.8, 0.3], vise: { case: 'e8', h: 1.75 }, focale: 17, flou: 1.6 },
     { t: 1, de: [2.9, 1.05, 0.2], a: [2.7, 1, 0], vise: { case: 'f7', h: 0.75 }, focale: 19, flou: 1.6 },
     { t: 2, de: [-4.9, 1.7, 1.2], a: [-4.6, 1.65, 0.95], vise: { case: 'b1', h: 1.15 }, focale: 19, flou: 1.6 },
-    { t: 3, de: [0.5, 1.7, 9.8], a: [0.1, 1.9, 8.6], vise: [0, 4.35, -4], net: { case: 'd1', h: 1 }, netA: [0, 2, -5.6], focale: 33, flou: 0.8, allure: 'freine' },
+    { t: 3, de: [0.5, 1.7, 9.8], a: [0.1, 1.9, 8.6], vise: [0, 4.35, -4], net: { case: 'd1', h: 1 }, netA: [0, 2, -8.5], focale: 33, flou: 0.8, allure: 'freine' },
     // e4, c6 : le signal.
     { t: 5, de: [2.85, 2.51, -1.62], a: [2.52, 1.61, -1.07], vise: { piece: 'e2', h: 0.65 }, focale: 36, flou: 0.9 },
     { t: 6.75, de: [-4.19, 2.48, 1.52], a: [-3.74, 1.8, 0.96], vise: { piece: 'c7', h: 0.55 }, focale: 34, flou: 0.9, allure: 'freine' },
@@ -79,7 +79,7 @@ export const ALIEN_GAMBIT: Partition = {
     { t: 12, de: [5.4, 4.6, 1.5], a: [4.7, 4.4, 1], vise: [1.7, 0.2, -1.8], focale: 34, flou: 0.4, allure: 'doux' },
     { t: 14.25, de: [5.7, 1.8, 1.6], a: [5.4, 1.7, 1.2], vise: [2.6, 0.5, -1], focale: 36, flou: 0.6 },
     // Le don.
-    { t: 16, de: [0.42, 4.43, 2.91], a: [0.6, 4.32, 2.65], vise: [1.5, 2.35, -2.5], focale: 54, flou: 0.6 },
+    { t: 16, de: [0.42, 4.43, 2.91], a: [0.6, 4.32, 2.65], vise: [1.5, 2.6, -2.5], focale: 58, flou: 0.6 },
     { t: 17.25, de: [4.7, 2.6, 0.2], a: [4.2, 2.4, -0.1], vise: { case: 'f7', h: 0.6 }, focale: 34, flou: 0.7, allure: 'freine' },
     { t: 18.75, de: [-1.7, 4.4, 0.8], a: [-1.1, 4.2, 0.5], vise: [1, 0.4, -2.9], focale: 34, flou: 0.4, allure: 'doux' },
     // Le risque : ses pièces à lui, en rouge.
@@ -89,12 +89,12 @@ export const ALIEN_GAMBIT: Partition = {
     { t: 27.75, de: [-2.3, 4.7, 1.7], a: [-1.7, 4.6, 1.4], vise: [1.3, 0.6, -1.2], focale: 42, flou: 0.3, allure: 'doux' },
     // La chasse.
     { t: 29.75, de: [2.9, 4.4, 4], a: [3.3, 4.1, 3.4], vise: { piece: 'e8', h: 0.7 }, focale: 38, flou: 0.5 },
-    { t: 31.25, de: [5.2, 3.4, -2.8], a: [5, 3.2, -2.4], vise: [1.2, 0.4, 0.1], focale: 40, flou: 0.5 },
-    { t: 32.75, de: [5.8, 3.6, 2.6], a: [5.9, 3.5, 2.2], vise: { piece: 'e8', h: 0.7 }, focale: 40, flou: 0.5 },
+    { t: 31.25, de: [5.4, 3.6, -1.2], a: [5.2, 3.4, -0.9], vise: [1.2, 0.4, 0.1], focale: 40, flou: 0.5 },
+    { t: 32.75, de: [5.8, 4.4, 2.6], a: [5.9, 4.2, 2.2], vise: [1.5, 0.6, -0.4], focale: 48, flou: 0.5 },
     { t: 35, de: [0.3, 12.6, 0.3], a: [0.3, 12, 0.3], vise: [0.3, 0, 0.2], focale: 46, flou: 0, roulis: 4 },
     // Le mat : le pion prend, la tour s'ouvre.
     { t: 36.25, de: [6.9, 3, 3.9], a: [6.7, 2.9, 4.1], vise: [2.9, 0.8, 1.4], focale: 43, flou: 0.6 },
     { t: 37.25, de: [6.6, 3.4, 4.3], a: [6.4, 3.2, 4.5], vise: [3.1, 1, 1.5], focale: 43, flou: 0.4, allure: 'freine' },
-    { t: 38.5, de: [5.2, 3, 6], a: [0.4, 3.6, 10.6], vise: [3, 0.6, 1], viseA: [-1.4, 5.4, -8], net: { case: 'h4', h: 0.3 }, focale: 38, flou: 0.7, allure: 'doux' },
+    { t: 38.5, de: [5.2, 3, 6], a: [0.4, 3.6, 10.6], vise: [3, 0.6, 1], viseA: [-1.4, 4.4, -8], net: { case: 'h4', h: 0.3 }, focale: 38, flou: 0.7, allure: 'doux' },
   ],
 };

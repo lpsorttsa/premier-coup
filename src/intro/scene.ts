@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, HemisphereLight,
   InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, HalfFloatType, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MultiplyBlending, NoToneMapping,
-  Group, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, Quaternion, Scene, ShaderMaterial, SpotLight, Vector3,
+  Group, Object3D, PCFShadowMap, ShaderChunk, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, Quaternion, Scene, ShaderMaterial, SpotLight, Vector3,
   WebGLRenderer, WebGLRenderTarget, type IUniform, type Material, type Texture,
 } from 'three';
 import { borne, ciblesDe, deroulement, doux, etatA, lieu3, lieuDe } from './deroulement.ts';
@@ -25,6 +25,13 @@ const QUALITES = [
   { pixels: 0.7, lissage: 2, prises: 14, reflet: 0, ombre: 1024 },
   { pixels: 0.42, lissage: 0, prises: 10, reflet: 0, ombre: 1024 },
 ] as const;
+
+/** Three lit cinq points de l'ombre par pixel : au bord d'une ombre douce, ça fait une trame de journal. On en lit seize. */
+const PRISES_OMBRE = 16;
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(
+  /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/,
+  `shadow = 0.; for (int i = 0; i < ${PRISES_OMBRE}; i++) shadow += texture(shadowMap, vec3(shadowCoord.xy + vogelDiskSample(i, ${PRISES_OMBRE}, phi) * radius, shadowCoord.z)); shadow /= ${PRISES_OMBRE}.;`,
+);
 
 export interface Scene3D { dessiner: (t: number) => void; taille: (l: number, h: number) => void; fermer: () => void; qualite: () => number }
 
@@ -140,7 +147,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
 
   // Les pièces. `ombre` : l'ombre propre, cuite d'avance.
   const matiere = (color: number, roughness: number, envMapIntensity: number, eclat: number) => {
-    const m = new MeshStandardMaterial({ color, roughness, envMapIntensity });
+    const m = new MeshStandardMaterial({ color, roughness, envMapIntensity, shadowSide: DoubleSide });
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombre; varying float vOmbre; varying float vHaut;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOmbre = ombre; vHaut = position.y;');
@@ -151,7 +158,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
     };
     return m;
   };
-  const claire = matiere(0xead0a4, 0.32, 0.5, 0.35), noire = matiere(0x120a08, 0.2, 1.15, 1.1);
+  const claire = matiere(0xead0a4, 0.32, 0.5, 0.35), noire = matiere(0x120a08, 0.2, 1.15, 0.6);
   const maillages = d.pistes.map((q) => {
     const m = reflechi(new Mesh(donnees[q.type[1]!]!, q.type[0] === 'w' ? claire : noire));
     m.castShadow = m.receiveShadow = true;
@@ -228,7 +235,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
   if (cote < 0) lettres.rotation.y = Math.PI;
   scene.add(lettres);
 
-  // Les faisceaux des douches.
+  // Les faisceaux des douches. Ils s'effacent à hauteur des pièces : sinon une pièce noire a l'air grise.
   const faisceaux = douches.map(() => {
     const u = { force: { value: 0 }, monde: uPoints.monde };
     const g = new ConeGeometry(0.92, 9, 40, 1, true);
@@ -236,7 +243,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
     const m = reflechi(new Mesh(g, new ShaderMaterial({
       uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
       vertexShader: 'varying vec3 vN, vV; varying float vY; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -q.xyz; vY = position.y / 9.; gl_Position = projectionMatrix * q; }',
-      fragmentShader: 'uniform float force; varying vec3 vN, vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1., .84, .62) * force * pow(f, 2.2) * (.03 + .15 * smoothstep(0., .8, vY)) * smoothstep(1., .75, vY), 1.); }',
+      fragmentShader: 'uniform float force; varying vec3 vN, vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1., .84, .62) * force * pow(f, 2.2) * (.03 * smoothstep(.1, .35, vY) + .15 * smoothstep(.2, .8, vY)) * smoothstep(1., .75, vY), 1.); }',
     })));
     m.renderOrder = 3;
     scene.add(m);
@@ -244,10 +251,10 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
   });
 
   // Les rayons : un trait au ras du bois, un voile debout au-dessus (vu de bas, le trait seul disparaît), et le cadre de la case gardée.
-  const lumineux = (uniforms: Record<string, IUniform>, corps: string, dessous = false) => new ShaderMaterial({
+  const lumineux = (uniforms: Record<string, IUniform>, corps: string, dessous = 0) => new ShaderMaterial({
     uniforms, depthTest: !dessous, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform vec3 teinte; uniform float age, force, portee; varying vec2 q; void main(){ float k = 0.; ${corps} gl_FragColor = vec4(teinte * k * force * ${dessous ? '.22' : '1.'}, 1.); }`,
+    fragmentShader: `uniform vec3 teinte; uniform float age, force, portee; varying vec2 q; void main(){ float k = 0.; ${corps} gl_FragColor = vec4(teinte * k * force * ${(dessous || 1).toFixed(2)}, 1.); }`,
   });
   const TRAIT = `float x = q.x * portee, tete = portee * (1. - pow(1. - clamp(age / .4, 0., 1.), 3.));
     float bout = smoothstep(0., .25, x) * smoothstep(tete + .02, tete - .12, x), onde = .72 + .28 * sin(x * 5. - age * 8.);
@@ -266,7 +273,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
       new Mesh(sol, lumineux(u, TRACE)), new Mesh(cadre, lumineux(u, CADRE)),
       new Mesh(voile, lumineux(u, `${TRAIT} float y = q.y * .5; k = (bout * onde * .6 + eclat * .7) * exp(-y / .085) * smoothstep(.5, .3, y);`)),
       // On devine le trait à travers les pièces : aucune ne cache l'idée.
-      new Mesh(sol, lumineux(u, TRACE, true)), new Mesh(cadre, lumineux(u, CADRE, true)),
+      new Mesh(sol, lumineux(u, TRACE, 0.16)), new Mesh(cadre, lumineux(u, CADRE, 0.05)),
     );
     for (const m of g.children) m.renderOrder = 2;
     g.position.set(x, 0, z);
@@ -361,6 +368,8 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
     camera.position.copy(position);
     camera.up.set(0, 1, 0);
     if (Math.abs(position.x - vise.x) + Math.abs(position.z - vise.z) < 0.5) camera.up.set(0, 0, -cote);
+    // Vu d'en haut, un faisceau n'est plus qu'une traînée couchée sur la table.
+    if (camera.up.z) for (const x of faisceaux) x.m.visible = false;
     camera.lookAt(vise);
     camera.rotateZ(((plan.roulis ?? 0) * Math.PI) / 180 + 0.006 * choc * Math.sin(t * 47));
     camera.fov = angle(plan.focale * (1 - 0.025 * choc));
@@ -404,7 +413,7 @@ export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: 
     optique.taille(L, H, q.lissage);
     optique.prises(q.prises);
     if (q.reflet) reflet.setSize(Math.round(L * q.reflet), Math.round(H * q.reflet));
-    if (cle.shadow.mapSize.x !== q.ombre) { cle.shadow.mapSize.set(q.ombre, q.ombre); cle.shadow.map?.dispose(); cle.shadow.map = null; }
+    if (cle.shadow.mapSize.x !== q.ombre) { cle.shadow.mapSize.set(q.ombre, q.ombre); cle.shadow.radius = 7 * q.ombre / 2048; cle.shadow.map?.dispose(); cle.shadow.map = null; }
   }
   const alleger = () => { if (qualite < QUALITES.length - 1) { qualite++; regler(); } };
 
