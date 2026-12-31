@@ -23,7 +23,7 @@ export function position(avant: string): Chess {
 }
 
 /** Raconte la réponse de l'adversaire, en nommant ce que tu perds vraiment. */
-function raconter(c: Chess, suite: string[], cp: number, meilleur: number, moi: Color): string {
+export function raconter(c: Chess, suite: string[], cp: number, meilleur: number, moi: Color): string {
   const eux = moi === 'w' ? 'Les Noirs' : 'Les Blancs';
   const [avantDernier, dernier] = c.history({ verbose: true }).slice(-2);
   if (avantDernier?.captured && dernier && dernier.to !== avantDernier.to && VALEUR[avantDernier.captured] >= 3 && meilleur - cp >= 200)

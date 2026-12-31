@@ -355,3 +355,16 @@ p.note, .identite, .deux li { display: grid; gap: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* Jouer une partie */
+.niveaux { border: 0; margin: 8px 0 18px; padding: 0; display: grid; gap: 8px; }
+.niveaux legend { font-weight: 650; font-size: 20px; letter-spacing: -.015em; padding: 0; margin-bottom: 10px; }
+.niveaux label { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 18px; border-radius: 18px; background: var(--carte); cursor: pointer; }
+.niveaux label:has(:checked) { box-shadow: inset 0 0 0 2px var(--encre); }
+.niveaux label:has(:focus-visible) { outline: 3px solid var(--encre); outline-offset: 3px; }
+.niveaux input { width: 20px; height: 20px; margin: 0; accent-color: var(--encre); outline: 0; }
+.niveaux strong, .niveaux small { display: block; line-height: 1.3; }
+.promotion { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; }
+.promotion .gros { width: 100%; padding: 6px; }
+.promotion .piece { position: static; width: 44px; height: 44px; }
+.bilan-partie { width: 100%; text-align: left; }

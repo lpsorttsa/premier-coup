@@ -1,0 +1,39 @@
+import { NIVEAUX, type Niveau } from './adversaire.ts';
+import { rejouer, type CoupJoue } from './partie.ts';
+
+/** Les parties restent sur l'appareil, à part de la progression : ni les vieilles versions ni le service ne les voient. */
+export const CLE_PARTIES = 'premier-coup:parties';
+export interface EnCours { opening: string; niveau: Niveau; coups: CoupJoue[]; surprise: number | null; repris: number }
+export interface Parties {
+  niveau: Niveau;
+  /** Combien de fois chaque réponse des leçons a été jouée, par ouverture. Clé : position et coup. */
+  vues: Record<string, Record<string, number>>;
+  /** Une partie en pause par ouverture. */
+  enCours: Record<string, EnCours>;
+}
+const objet = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const niveau = (x: unknown): Niveau => NIVEAUX.find((n) => n === x) ?? 'facile';
+
+function lireEnCours(x: unknown): EnCours | undefined {
+  if (!objet(x) || typeof x.opening !== 'string' || !Array.isArray(x.coups)) return undefined;
+  const coups = x.coups as CoupJoue[];
+  // Une partie abîmée est oubliée, jamais reprise à moitié.
+  try { const h = rejouer(coups).history(); if (coups.some((c, i) => c.san !== h[i])) return undefined; } catch { return undefined; }
+  return { opening: x.opening, niveau: niveau(x.niveau), coups, surprise: Number.isInteger(x.surprise) ? x.surprise as number : null, repris: Number.isInteger(x.repris) ? x.repris as number : 0 };
+}
+export function chargerParties(s: Storage | null): Parties {
+  try {
+    const x: unknown = JSON.parse(s?.getItem(CLE_PARTIES) ?? 'null');
+    if (!objet(x)) return { niveau: 'facile', vues: {}, enCours: {} };
+    const enCours = Object.fromEntries(Object.entries(objet(x.enCours) ? x.enCours : {}).flatMap(([id, e]) => { const l = lireEnCours(e); return l?.opening === id ? [[id, l]] : []; }));
+    const vues = Object.fromEntries(Object.entries(objet(x.vues) ? x.vues : {}).filter(([, v]) => objet(v) && Object.values(v).every(Number.isInteger))) as Parties['vues'];
+    return { niveau: niveau(x.niveau), vues, enCours };
+  } catch { return { niveau: 'facile', vues: {}, enCours: {} }; }
+}
+export function garderParties(s: Storage | null, p: Parties): void {
+  try { s?.setItem(CLE_PARTIES, JSON.stringify(p)); } catch { /* la partie continue, sans pouvoir être reprise */ }
+}
+export function noterVue(p: Parties, opening: string, cle: string): Parties {
+  const o = p.vues[opening] ?? {};
+  return { ...p, vues: { ...p.vues, [opening]: { ...o, [cle]: (o[cle] ?? 0) + 1 } } };
+}

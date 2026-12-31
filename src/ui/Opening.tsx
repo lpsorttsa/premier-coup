@@ -70,7 +70,10 @@ function Pratiquer({ ctx, opening }: Volet) {
     return <Rangee nom={EXAMENS[s].nom} detail={detail} fait={x === 'faite'} classe={x === 'ouverte' ? '' : 'apres'} note={note} onClick={x === 'faite' || x === 'ouverte' ? () => ctx.aller(`#/${opening}/${s}`) : undefined} />;
   };
   return <>
-    {n > 0 && <button class="gros" onClick={() => ctx.aller(`#/${opening}/pratiquer`)}>{n} positions au hasard</button>}
+    <div class="pile">
+      <button class="gros" onClick={() => ctx.aller(`#/${opening}/partie`)}>Jouer une partie</button>
+      {n > 0 && <button class="gros pale" onClick={() => ctx.aller(`#/${opening}/pratiquer`)}>{n} positions au hasard</button>}
+    </div>
     <ol class="liste etapes sans">
       {finies.map((c) => {
         const seul = e?.seuls?.includes(c.id);

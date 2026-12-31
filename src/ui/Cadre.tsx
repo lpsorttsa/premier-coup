@@ -6,7 +6,8 @@ import { Pas } from './Pas.tsx';
 /** Écran de jeu : la question au-dessus de l'échiquier, la réponse dessous, l'action principale toujours visible en bas. */
 export function Cadre({ titre, avance, quitter, question, repondu, plateau, panneau, actions }: {
   titre: string;
-  avance: { fait: number; total: number };
+  /** Sans lui, le titre seul : on ne sait pas quand une partie finit. */
+  avance?: { fait: number; total: number } | undefined;
   quitter: () => void;
   question: string;
   /** Le texte sous l'échiquier vient de changer et compte : sur un petit téléphone, on descend pour le montrer au complet. */
@@ -23,7 +24,7 @@ export function Cadre({ titre, avance, quitter, question, repondu, plateau, pann
     <main class="jeu" tabIndex={-1}>
       <header class="barre">
         <button class="rond" onClick={quitter} aria-label="Quitter"><Icone nom="croix" /></button>
-        <Pas fait={avance.fait} total={avance.total}>{titre}</Pas>
+        {avance ? <Pas fait={avance.fait} total={avance.total}>{titre}</Pas> : <span class="pas"><span class="quoi">{titre}</span></span>}
       </header>
       <h1 class="question" aria-live="polite">{question}</h1>
       <div class="plateau">{plateau}</div>

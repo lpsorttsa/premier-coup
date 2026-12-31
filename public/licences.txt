@@ -4,6 +4,11 @@ Pièces d'échecs : Cburnett et Rfc1394, Wikimedia Commons, CC BY-SA 3.0
 https://creativecommons.org/licenses/by-sa/3.0/ — adaptées par shaack (cm-chessboard) et par cette app.
 
 
+L'adversaire des parties : Stockfish 10, compilé pour le web par Niklas Fiekas (stockfish.js 10.0.2), licence GNU GPL version 3.
+Texte de la licence : moteur/licence-gpl.txt. Code source : https://github.com/niklasf/stockfish.js — utilisé tel quel, sans changement.
+Code source de cette app : https://github.com/lpsorttsa/premier-coup
+
+
 === chess.js ===
 
 Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)

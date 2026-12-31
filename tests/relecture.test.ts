@@ -119,5 +119,5 @@ describe('mise à jour hors ligne', () => {
 test('les licences des outils et des polices partent avec l’app', () => {
   expect(existsSync('public/licences.txt')).toBe(true);
   const t = readFileSync('public/licences.txt', 'utf8');
-  for (const n of ['chess.js', 'Preact', 'Three.js', 'Hammersmith One', 'Cabin', 'CC BY-SA 3.0', 'Redistribution and use', 'SIL OPEN FONT LICENSE']) expect(t).toContain(n);
+  for (const n of ['chess.js', 'Preact', 'Three.js', 'Stockfish', 'github.com/niklasf/stockfish.js', 'Hammersmith One', 'Cabin', 'CC BY-SA 3.0', 'Redistribution and use', 'SIL OPEN FONT LICENSE']) expect(t).toContain(n);
 });
