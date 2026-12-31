@@ -1,21 +1,36 @@
-.intro { position: fixed; inset: 0; overflow: hidden; background: #0a1019; color: #fff; }
-.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Les films : toujours sombres, avec les lettres et les boutons du reste de l'app. */
+.intro { --d: 2s; position: fixed; inset: 0; overflow: hidden; background: #04070b; color: #fff; }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; visibility: hidden; }
+.intro canvas.pret { visibility: visible; }
 .intro :focus-visible { outline-color: #fff; }
-.intro .principal { background: #c8321f; color: #fff; }
-.bandes { position: absolute; inset: 0; pointer-events: none; border-block: clamp(28px, 9vh, 92px) solid #05080d; transition: border-width .8s ease-in-out; }
+.intro .gros { background: #d13f22; color: #fff; }
+.bandes { position: absolute; inset: 0; pointer-events: none; border-block: clamp(28px, 8vh, 92px) solid #020406; transition: border-width .8s ease-in-out; }
+@media (orientation: portrait) { .bandes { border-width: 0; } }
 .final .bandes { border-width: 0; }
-.passer { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 48px; padding: 8px 20px; border-radius: 10px; background: #05080dcc; box-shadow: inset 0 0 0 2px #ffffff59; font-weight: 700; }
+/* Il tient à côté du carré central, que chaque plan garde lisible : à gauche quand l'écran est couché, au-dessus quand il est debout. */
+.suivi { position: absolute; z-index: 1; left: max(24px, env(safe-area-inset-left)); top: calc(clamp(28px, 8vh, 92px) + 16px); width: clamp(150px, min(50vw - 50vh + 20px, 46vh), 340px); border-radius: 8px; box-shadow: 0 0 0 1px #ffffff2e, 0 10px 34px #000a; opacity: 0; transition: opacity .5s ease-out; pointer-events: none; }
+.suivi.visible { opacity: 1; }
+.suivi .echiquier { border-radius: 8px; }
+.suivi :is(.rang, .col) { display: none; }
+@media (orientation: portrait) { .suivi { left: 16px; top: max(14px, env(safe-area-inset-top)); width: min(50vw, max(50vh - 50vw - 26px, 23vh)); } }
+.passer { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 44px; padding: 8px 20px; border-radius: 22px; background: #05080dcc; box-shadow: inset 0 0 0 1px #ffffff3d; font-weight: 600; }
+.prepare { position: absolute; z-index: 2; inset: 0; margin: auto; width: max-content; height: max-content; color: #ffffffb3; animation: prepare .4s 1.2s both; }
+@keyframes prepare { from { opacity: 0; } }
 .lancer { position: absolute; z-index: 3; inset: 0; margin: auto; width: max-content; height: max-content; }
-.legende { position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(48px, 13vh, 130px); padding: 0 24px; text-align: center; font: 400 clamp(26px, 4.4vw, 52px)/1.15 var(--enseigne); text-wrap: balance; text-shadow: 0 2px 24px #000, 0 0 3px #000; animation: devoile .5s cubic-bezier(.2, .7, .2, 1) both, efface .3s calc(var(--d) - .3s) ease-in both; }
-.geante { bottom: auto; top: 50%; translate: 0 -50%; font-size: clamp(64px, 19vw, 300px); line-height: 1; }
-@keyframes devoile { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+.legende { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; margin: 0; padding: 90px 24px clamp(52px, 12vh, 116px); text-align: center; font-weight: 600; font-size: clamp(27px, 4vw, 54px); line-height: 1.14; letter-spacing: -.03em; text-wrap: balance; text-shadow: 0 1px 22px #000d, 0 0 5px #000a; background: linear-gradient(#04070b00, #04070b8c 45%, #04070bc4); animation: parait .5s cubic-bezier(.2, .7, .2, 1) both, efface .3s calc(var(--d) - .3s) ease-in both; }
+.legende em { font-style: normal; color: #ffb84d; }
+/* « Mat. » se pose sous l'action : on voit la pièce qui mate et le roi. */
+.geante { bottom: clamp(36px, 10vh, 104px); padding: 0 24px; background: none; font-size: clamp(76px, min(21vw, 20vh), 190px); line-height: 1; letter-spacing: -.05em; }
+@keyframes parait { from { opacity: 0; transform: translateY(10px); filter: blur(8px); } }
 @keyframes efface { to { opacity: 0; } }
-.fin { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; animation: monte .7s ease-out; background: radial-gradient(closest-side, #05080dcc, transparent); }
-.fin h1 { font-size: clamp(48px, 11vw, 132px); text-shadow: 0 2px 30px #000; }
-.fin p { font-size: 22px; text-shadow: 0 1px 12px #000; }
-.fin .principal { min-width: 220px; min-height: 60px; font-size: 20px; }
+.fin { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; animation: monte .9s cubic-bezier(.2, .7, .2, 1); background: radial-gradient(closest-side, #04070bb8, transparent); }
+.fin h1 { font-size: clamp(46px, 9vw, 124px); letter-spacing: -.045em; line-height: 1; }
+.fin p { font-size: clamp(20px, 2vw, 26px); }
+.fin .gros { width: auto; min-width: 220px; margin-top: 14px; }
 @keyframes monte { from { opacity: 0; transform: translateY(16px); } }
 .plat { position: absolute; inset: 0; display: grid; place-items: center; }
 .plat .echiquier { width: min(88vw, 56dvh); margin-bottom: 12vh; }
-.m2d .geante { top: auto; translate: none; bottom: clamp(48px, 11vh, 110px); font-size: clamp(44px, 10vw, 84px); }
+.m2d .geante { bottom: clamp(48px, 11vh, 110px); font-size: clamp(44px, 10vw, 84px); }
+.m2d .legende { animation: none; }
+.m2d .fin { animation: none; }
 .m2d.final .plat { opacity: .25; }

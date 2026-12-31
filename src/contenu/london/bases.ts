@@ -1,26 +1,7 @@
-import type { Lecon, Situation } from '../types.ts';
+import type { Situation } from '../types.ts';
 
 const L = 'd4 d5 Bf4 Nf6 e3 e6 Nd2 c5 c3 Nc6 Ngf3 Bd6 Bg3 O-O Bd3 Re8 Ne5 Qc7 f4'.split(' ');
 const apres = (n: number) => L.slice(0, n).join(' ');
-
-export const lecon: Lecon = {
-  station: 'bases',
-  etapes: [
-    { avant: '', coup: 'd4', titre: 'Prends le centre', texte: 'Le pion avance de deux cases. Il contrôle le milieu et ouvre la route au fou.', cases: ['c5', 'e5'] },
-    { avant: apres(2), coup: 'Bf4', titre: 'Le fou sort en premier', texte: 'C’est la signature du London. Il sort avant le pion e3, sinon il resterait enfermé derrière.' },
-    { avant: apres(4), coup: 'e3', titre: 'Un pion pour tenir le tout', texte: 'Le pion e3 protège d4 et le fou en f4. Il ouvre aussi la route à ton autre fou.', fleches: ['e3d4', 'e3f4'] },
-    { avant: apres(6), coup: 'Nd2', titre: 'Le cavalier en d2, pas en c3', texte: 'Le pion c aura besoin d’avancer. Un cavalier en c3 lui bloquerait le chemin.', cases: ['c3'] },
-    { avant: apres(8), coup: 'c3', aTrouver: true, titre: 'La pyramide', texte: 'Ton pion d4 est attaqué. Avance le pion qui complète la pyramide : c3, d4, e3.', cases: ['c3', 'd4', 'e3'] },
-    { avant: apres(10), coup: 'Ngf3', titre: 'Le deuxième cavalier', texte: 'Il sort vers le centre et regarde la case e5. Elle va devenir très importante.', fleches: ['f3e5'] },
-    { avant: apres(12), coup: 'Bg3', titre: 'Le fou recule d’un pas', texte: 'Les Noirs proposent l’échange. Recule : s’ils prennent, ton pion h reprend et ta tour a une colonne ouverte.', fleches: ['h2g3'] },
-    { avant: apres(14), coup: 'Bd3', titre: 'Vise le roi', texte: 'Ton fou s’installe derrière la pyramide. Il regarde la case h7, juste à côté du roi noir.', fleches: ['d3h7'], cases: ['h7'] },
-    { avant: apres(16), coup: 'Ne5', aTrouver: true, titre: 'Le saut', texte: 'La case e5 est à toi : un pion et un fou la gardent. Installe ton cavalier dessus.', cases: ['e5'] },
-    { avant: apres(17), titre: 'Ton camp de base', texte: 'En e5, ton cavalier gêne tout le monde. Et il ouvre la route à ta dame, pour plus tard.', cases: ['e5'], fleches: ['d4e5', 'g3e5'] },
-    { avant: apres(18), coup: 'f4', titre: 'Verrouille', texte: 'Un deuxième pion soutient le cavalier. S’il est pris, un pion prend sa place et chasse les défenseurs.', fleches: ['f4e5', 'd4e5'] },
-    { avant: apres(19), titre: 'Maintenant, tu attaques', texte: 'Ton fou vise h7. Le cavalier noir en f6 garde encore la case h5 : s’il s’en va, ta dame y saute et vise h7 avec ton fou.', fleches: ['d3h7'], cases: ['f6', 'h7'] },
-    { avant: 'd4 d5 Bf4', titre: 'Regarde ce qu’il fait', texte: 'L’adversaire ne joue pas toujours la même chose. Il a cinq grandes réponses. Tu vas les apprendre une par une.' },
-  ],
-};
 
 export const situations: Situation[] = [
   {

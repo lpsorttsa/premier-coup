@@ -1,295 +1,464 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide,
-  FogExp2, Group, NormalBlending, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PointLight,
-  Quaternion, Scene, SpotLight, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer, type Blending, type Material, type Object3D,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, HemisphereLight,
+  InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, HalfFloatType, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MultiplyBlending, NoToneMapping,
+  Group, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, Quaternion, Scene, ShaderMaterial, SpotLight, Vector3,
+  WebGLRenderer, WebGLRenderTarget, type IUniform, type Material, type Texture,
 } from 'three';
-import { deroulement, etatA, lieu3 } from './deroulement.ts';
-import { geometries, lampadaire } from './modeles.ts';
-import type { Partition } from './partition.ts';
+import { borne, ciblesDe, deroulement, doux, etatA, lieu3, lieuDe } from './deroulement.ts';
+import { DECORS } from './decors/index.ts';
+import { des, lirePieces, PIED, plateau, studio, toile } from './modeles.ts';
+import { creerOptique } from './optique.ts';
+import { DOUCHES, type Partition, type Plan, type Point } from './partition.ts';
+import pieces from './pieces.bin?url';
 
-const NUIT = 0x0a1019, CHALEUR = 0xffb468;
-const doux = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+/** À qui est la pièce posée là, dans cette position (`w`, `b`, ou rien). */
+const pieceSur = (fen: string, c: string) => { const x = fen.split(' ')[0]!.split('/')[8 - Number(c[1])]!.replace(/\d/g, (n) => ' '.repeat(+n))[c.charCodeAt(0) - 97]!; return x === ' ' ? '' : x < 'a' ? 'w' : 'b'; };
+
 /** 0 → 1 → 0, avec une montée et une descente courtes. */
-const fenetre = (t: number, a: number, b: number, bord = 0.35) => Math.min(doux((t - a) / bord), doux((b - t) / bord));
+const fenetre = (t: number, a: number, b: number, bord = 0.45) => Math.min(doux((t - a) / bord), doux((b - t) / bord));
 
-function halo(): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d')!, g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#ffffff66'); g.addColorStop(1, '#fff0');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 128, 128);
-  return new CanvasTexture(c);
-}
-/** Rayon de lumière : doux sur les côtés, qui s'efface vers le haut. */
-function rayon(): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 128;
-  const x = c.getContext('2d')!, image = x.createImageData(64, 128);
-  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
-    const u = (i - 31.5) / 31.5, a = Math.max(0, 1 - Math.abs(u)) ** 1.8 * (j / 127) ** 1.6;
-    image.data.set([255, 255, 255, 255 * a], (j * 64 + i) * 4);
+/** Du plus beau au plus léger. `pixels` : au plus, en millions. */
+const QUALITES = [
+  { pixels: 2.6, lissage: 4, prises: 30, reflet: 0.5, ombre: 2048 },
+  { pixels: 1.5, lissage: 4, prises: 24, reflet: 0.5, ombre: 2048 },
+  { pixels: 1, lissage: 4, prises: 18, reflet: 0.4, ombre: 1024 },
+  { pixels: 0.7, lissage: 2, prises: 14, reflet: 0, ombre: 1024 },
+  { pixels: 0.42, lissage: 0, prises: 10, reflet: 0, ombre: 1024 },
+] as const;
+
+export interface Scene3D { dessiner: (t: number) => void; taille: (l: number, h: number) => void; fermer: () => void; qualite: () => number }
+
+const ALLURES = {
+  egal: (k: number) => k,
+  doux,
+  freine: (k: number) => 1 - (1 - k) ** 2.4,
+  elance: (k: number) => k * k * k,
+};
+
+/** Des points de lumière : lampes de la ville au loin, poussières. Le flou de l'objectif en fait des disques. */
+function points(n: number, remplir: (i: number, p: number[], c: number[], v: number[]) => number, uniforms: Record<string, IUniform>, bouge: string): Points {
+  const g = new BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), V = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const p: number[] = [], c: number[] = [], v: number[] = [], t = remplir(i, p, c, v);
+    P.set(p, i * 3); C.set(c, i * 3); V.set([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, t], i * 4);
   }
-  x.putImageData(image, 0, 0);
-  return new CanvasTexture(c);
+  g.setAttribute('position', new BufferAttribute(P, 3));
+  g.setAttribute('teinte', new BufferAttribute(C, 3));
+  g.setAttribute('vie', new BufferAttribute(V, 4));
+  const m = new Points(g, new ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: `attribute vec3 teinte; attribute vec4 vie; uniform float monde, net, flou, haut, jour; varying vec3 vC; varying float vNet;
+      void main(){ vec3 p = position; float a = 1., taille = vie.w; ${bouge}
+        vec4 q = viewMatrix * vec4(p, 1.); float z = max(.05, -q.z);
+        float grain = taille / z * projectionMatrix[1][1] * .5 * haut, disque = abs(z - net) / z * flou * .032 * haut;
+        float d = max(1.6, grain + disque); vNet = clamp(grain * 1.4 / d, 0., 1.);
+        vC = teinte * a * min(1., pow(max(grain, .6) / d, 1.55) * 2.2); gl_PointSize = min(d, 190.); gl_Position = projectionMatrix * q; if (a <= 0.) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `varying vec3 vC; varying float vNet; void main(){ float r = length(gl_PointCoord - .5) * 2.;
+      float k = mix(smoothstep(1., .86, r) * (.72 + .28 * r), exp(-r * r * 5.), vNet); if (k < .004) discard; gl_FragColor = vec4(vC * k, 1.); }`,
+  }));
+  m.frustumCulled = false;
+  return m;
 }
 
-export interface Scene3D { dessiner: (t: number) => void; taille: (l: number, h: number) => void; fermer: () => void }
-
-export function creerScene(toile: HTMLCanvasElement, p: Partition, perdu: () => void): Scene3D {
-  const rendu = new WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance' });
-  rendu.toneMapping = ACESFilmicToneMapping;
-  rendu.outputColorSpace = SRGBColorSpace;
+export async function creerScene(ecran: HTMLCanvasElement, p: Partition, perdu: () => void, depart?: number): Promise<Scene3D> {
+  const donnees = lirePieces(await (await fetch(pieces)).arrayBuffer());
+  const rendu = new WebGLRenderer({ canvas: ecran, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+  rendu.toneMapping = NoToneMapping;
+  rendu.setPixelRatio(1);
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = PCFShadowMap;
-  let ratio = Math.min(devicePixelRatio || 1, 2);
-  rendu.setPixelRatio(ratio);
-  toile.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdu(); });
+  rendu.shadowMap.autoUpdate = false;
+  rendu.info.autoReset = false;
+  ecran.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdu(); });
+  const optique = creerOptique(rendu), d = deroulement(p), jeter: { dispose: () => void }[] = [];
+  const garder = <T extends { dispose: () => void }>(x: T): T => { jeter.push(x); return x; };
 
-  const scene = new Scene();
-  scene.background = new Color(NUIT);
-  scene.fog = new FogExp2(NUIT, 0.05);
-  const camera = new PerspectiveCamera(40, 1, 0.1, 80);
-  const d = deroulement(p);
-  const tex = halo();
+  /** Pour un film des Noirs, la lumière, le décor et le mot font un demi-tour : l'élève voit la même beauté de son côté. */
+  const cote = p.camp === 'b' ? -1 : 1;
 
-  // Lumières : lune bleue derrière, lampadaire chaud, projecteur doux pour les ombres.
-  scene.add(new HemisphereLight(0x6f8fc0, 0x141a26, 1.1));
-  const lune = new DirectionalLight(0x7fa6e8, 1.5);
-  lune.position.set(6, 7, -9);
-  scene.add(lune);
-  const spot = new SpotLight(CHALEUR, 0, 40, 0.62, 0.6, 1.2);
-  spot.position.set(-6.2, 9.2, -3);
-  spot.target.position.set(0.4, 0, 0);
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(2048, 2048);
-  spot.shadow.camera.near = 4;
-  spot.shadow.camera.far = 22;
-  spot.shadow.bias = -0.0006;
-  spot.shadow.normalBias = 0.03;
-  spot.shadow.radius = 5;
-  scene.add(spot, spot.target);
+  const scene = new Scene(), fond = new Color(p.ambiance.fond);
+  scene.background = fond.clone();
+  scene.fog = new FogExp2(fond, 0.032);
+  const camera = new PerspectiveCamera(40, 1, 0.08, 90), miroir = new PerspectiveCamera();
+  miroir.layers.set(1);
+  /** Ce qui se voit aussi dans le vernis. */
+  const reflechi = <T extends Object3D>(o: T): T => { o.layers.enable(1); return o; };
 
-  // Échiquier et pavé mouillé.
-  const clair = new MeshStandardMaterial({ color: 0xb9c3cc, roughness: 0.32, metalness: 0.05 });
-  const fonce = new MeshStandardMaterial({ color: 0x2b3f55, roughness: 0.28, metalness: 0.12 });
-  const carre = new BoxGeometry(1, 0.12, 1);
-  for (let i = 0; i < 64; i++) {
-    const m = new Mesh(carre, ((i % 8) + Math.floor(i / 8)) % 2 ? fonce : clair);
-    m.position.set((i % 8) - 3.5, -0.06, Math.floor(i / 8) - 3.5);
-    m.receiveShadow = true;
-    scene.add(m);
-  }
-  const cadre = new Mesh(new BoxGeometry(8.9, 0.34, 8.9), new MeshStandardMaterial({ color: 0x161c26, roughness: 0.4, metalness: 0.3 }));
-  cadre.position.y = -0.185;
-  cadre.receiveShadow = true;
-  const sol = new Mesh(new PlaneGeometry(120, 120), new MeshStandardMaterial({ color: 0x1a2230, roughness: 0.42, metalness: 0.35 }));
-  sol.rotation.x = -Math.PI / 2;
-  sol.position.y = -0.36;
-  sol.receiveShadow = true;
-  scene.add(cadre, sol);
-
-  // Londres au loin : une tour d'horloge et des toits, à peine visibles dans la brume.
-  const brique = new MeshStandardMaterial({ color: 0x18212f, roughness: 1, emissive: 0x2c3d5a });
-  const fenetreMat = new MeshBasicMaterial({ color: 0xffc27a, fog: true });
-  const ville = new Group();
-  const bloc = (l: number, h: number, x: number, z: number, m: Material = brique) => {
-    const b = new Mesh(new BoxGeometry(l, h, 2), m);
-    b.position.set(x, h / 2 - 0.4, z);
-    ville.add(b);
-    return b;
-  };
-  let graine = 7;
-  const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 17; i++) {
-    const h = 2.2 + hasard() * 2.6, x = -26 + i * 3.2, z = -19 - hasard() * 4;
-    bloc(3, h, x, z);
-    const toit = new Mesh(new ConeGeometry(2.1, 1.1, 4), brique);
-    toit.rotation.y = Math.PI / 4;
-    toit.position.set(x, h + 0.1, z);
-    ville.add(toit);
-    for (let f = 0; f < 3; f++) if (hasard() > 0.45) {
-      const v = new Mesh(new PlaneGeometry(0.28, 0.42), fenetreMat);
-      v.position.set(x - 0.9 + f * 0.9, h * 0.5, z + 1.02);
-      ville.add(v);
-    }
-  }
-  bloc(1.9, 10.5, -3.4, -16);
-  bloc(2.3, 2.1, -3.4, -16).position.y = 10.4;
-  const fleche = new Mesh(new ConeGeometry(1.55, 3.4, 4), brique);
-  fleche.rotation.y = Math.PI / 4;
-  fleche.position.set(-3.4, 13.1, -16);
-  const cadran = new Mesh(new CircleGeometry(0.78, 40), new MeshBasicMaterial({ color: 0xc9a56a, fog: false }));
-  cadran.position.set(-3.4, 10.4, -14.95);
-  const aiguille = (l: number, a: number, e: number) => {
-    const g = new PlaneGeometry(e, l);
-    g.translate(0, l / 2, 0);
-    const m = new Mesh(g, new MeshBasicMaterial({ color: 0x1a140c }));
-    m.position.set(-3.4, 10.4, -14.92);
-    m.rotation.z = a;
-    return m;
-  };
-  ville.add(fleche, cadran, aiguille(0.62, -0.5, 0.07), aiguille(0.42, 1.1, 0.1));
-  scene.add(ville);
-
-  // Lampadaire.
-  const l = lampadaire();
-  const lampe = new Group();
-  const verre = new MeshBasicMaterial({ color: 0x2a2018, fog: false });
-  const metal = new Mesh(l.metal, new MeshStandardMaterial({ color: 0x10151d, roughness: 0.45, metalness: 0.6 }));
-  metal.castShadow = false;
-  const lueur = new Sprite(new SpriteMaterial({ map: tex, color: CHALEUR, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false, toneMapped: false }));
-  lueur.scale.setScalar(7);
-  lueur.position.y = 5.2;
-  const ampoule = new PointLight(CHALEUR, 0, 26, 1.4);
-  ampoule.position.y = 5.2;
-  lampe.add(metal, new Mesh(l.verre, verre), lueur, ampoule);
-  lampe.position.set(-5.4, -0.36, -5);
-  scene.add(lampe);
-
-  // Pièces.
-  const geo = geometries();
-  const ivoire = new MeshStandardMaterial({ color: 0xe9dfcc, roughness: 0.34, metalness: 0.02 });
-  const ebene = new MeshStandardMaterial({ color: 0x1b2029, roughness: 0.24, metalness: 0.3 });
-  const maillages = d.pistes.map((q) => {
-    const m = new Mesh(geo[q.type[1]!]!, q.type[0] === 'w' ? ivoire : ebene);
-    m.castShadow = m.receiveShadow = true;
-    // L'extrusion regarde vers -z : c'est déjà le camp noir pour un cavalier blanc.
-    if (q.type[0] === 'b') m.rotation.y = Math.PI;
-    scene.add(m);
-    return m;
-  });
-  const droit = new Quaternion(), axe = new Vector3(), haut = new Vector3(0, 1, 0);
-
-  // Cases éclairées, faisceaux et trait de la pyramide.
-  const rouge = new Color(0xff5a3c);
-  const textureFaisceau = rayon();
-  const lumieres = p.lumieres.map((x) => {
-    const g = new Group(), mats: { m: MeshBasicMaterial | SpriteMaterial; force: number }[] = [];
-    const mat = (force: number, melange: Blending = AdditiveBlending) => {
-      const m = new MeshBasicMaterial({ color: rouge, transparent: true, opacity: 0, blending: melange, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false });
-      mats.push({ m, force });
-      return m;
-    };
-    for (const c of x.cases) {
-      const [cx, cz] = lieu3(c);
-      const dalle = new Mesh(new PlaneGeometry(0.98, 0.98), mat(0.5));
-      dalle.rotation.x = -Math.PI / 2;
-      dalle.position.set(cx, 0.012, cz);
-      g.add(dalle);
-      if (x.faisceau) {
-        const lumiere = new SpriteMaterial({ map: textureFaisceau, color: rouge, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-        mats.push({ m: lumiere, force: 0.75 });
-        const colonne = new Sprite(lumiere);
-        colonne.center.set(0.5, 0.02);
-        colonne.scale.set(1.5, 5.5, 1);
-        colonne.position.set(cx, 0.02, cz);
-        const point = new PointLight(rouge, 0, 6, 1.5);
-        point.position.set(cx, 0.8, cz);
-        point.name = 'point';
-        g.add(colonne, point);
-      }
-    }
-    if (x.lien) for (let i = 1; i < x.cases.length; i++) {
-      const [ax, az] = lieu3(x.cases[i - 1]!), [bx, bz] = lieu3(x.cases[i]!);
-      const a = new Vector3(ax, 1.15, az), b = new Vector3(bx, 1.15, bz);
-      const tube = new Mesh(new CylinderGeometry(0.035, 0.035, a.distanceTo(b), 10), mat(1, NormalBlending));
-      tube.position.copy(a).lerp(b, 0.5);
-      tube.quaternion.setFromUnitVectors(haut, b.sub(a).normalize());
-      g.add(tube);
-    }
-    scene.add(g);
-    return { x, g, mats };
-  });
-
-  // Brume.
-  const nappes = Array.from({ length: 14 }, (_, i) => {
-    const s = new Sprite(new SpriteMaterial({ map: tex, color: 0x5c7599, transparent: true, opacity: 0.075, depthWrite: false }));
-    s.scale.set(11 + hasard() * 8, 2.6 + hasard() * 2.4, 1);
-    s.userData = { x: -16 + hasard() * 32, v: 0.12 + hasard() * 0.22 };
-    s.position.set(0, 0.3 + hasard() * 1.7, i < 4 ? 5 + hasard() * 2 : -5 - hasard() * 9);
-    scene.add(s);
+  // Lumières : une clé chaude et basse, deux contre-jours froids, et des douches qui tombent sur une case.
+  const pm = new PMREMGenerator(rendu), eq = studio(), env = garder(pm.fromEquirectangular(eq));
+  eq.dispose(); pm.dispose();
+  scene.environment = env.texture;
+  if (cote < 0) scene.environmentRotation.y = Math.PI;
+  const cle = reflechi(new SpotLight(p.ambiance.cle, 0, 0, 0.5, 0.7, 0));
+  cle.position.set(-9.5 * cote, 9, -4.5 * cote);
+  cle.castShadow = true;
+  cle.shadow.camera.near = 5; cle.shadow.camera.far = 24;
+  cle.shadow.bias = -0.0004; cle.shadow.normalBias = 0.025; cle.shadow.radius = 7;
+  const contre = reflechi(new DirectionalLight(p.ambiance.contre, 0));
+  contre.position.set(4.5 * cote, 5, -9 * cote);
+  const ciel = reflechi(new HemisphereLight(0x5d7fb5, 0x1a120c, 0));
+  scene.add(cle, cle.target, contre, ciel);
+  const douches = Array.from({ length: DOUCHES }, () => {
+    const s = reflechi(new SpotLight(0xffe6c2, 0, 0, 0.105, 0.55, 0));
+    scene.add(s, s.target);
     return s;
   });
 
-  const chocs = p.coups.filter((c) => c.impact).map((c) => c.t + (c.d ?? 0.32));
-  const pos = new Vector3(), vise = new Vector3(), v = new Vector3();
-  let etroit = 1;
+  // Le reflet : la scène vue par-dessous le plateau.
+  const reflet = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
+  garder(reflet);
+  const uReflet = { tReflet: { value: reflet.texture as Texture }, mReflet: { value: new Matrix4() }, kReflet: { value: 1 } };
+  const vernir = (m: MeshStandardMaterial, force: number, flou: number): MeshStandardMaterial => {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, uReflet);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 mReflet; varying vec4 vReflet;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nvReflet = mReflet * modelMatrix * vec4(transformed, 1.);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tReflet; uniform float kReflet; varying vec4 vReflet;')
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= .4;')
+        .replace('#include <opaque_fragment>', `
+          { vec2 r = vReflet.xy / vReflet.w; float f = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 4.);
+            vec3 m = vec3(0.); for (int i = 0; i < 4; i++) m += textureLod(tReflet, r + vec2(float(i & 1) - .5, float(i >> 1) - .5) * ${(flou * 0.006).toFixed(4)}, ${flou.toFixed(1)}).rgb * .25;
+            outgoingLight += min(m, vec3(6.)) * kReflet * (${force.toFixed(2)} + .62 * f); }
+          #include <opaque_fragment>`);
+    };
+    return m;
+  };
+
+  // Le plateau, son cadre, la table.
+  const bois = garder(plateau());
+  const dessus = new Mesh(new PlaneGeometry(8, 8), vernir(new MeshStandardMaterial({ map: bois, roughness: 0.5, envMapIntensity: 0.3 }), 0.07, 1.6));
+  dessus.rotation.x = -Math.PI / 2;
+  const cadre = new Mesh(new BoxGeometry(9.1, 0.34, 9.1), new MeshStandardMaterial({ color: 0x1b0f09, roughness: 0.3, envMapIntensity: 0.8 }));
+  cadre.position.y = -0.174;
+  const filet = new Mesh(new PlaneGeometry(8.24, 8.24), new MeshStandardMaterial({ color: 0xb98a4a, roughness: 0.32, metalness: 0.9 }));
+  filet.rotation.x = -Math.PI / 2;
+  filet.position.y = -0.0025;
+  const table = new Mesh(new PlaneGeometry(90, 90), vernir(new MeshStandardMaterial({ color: 0x0c121b, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.25 }), 0.2, 2.6));
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = -0.345;
+  for (const m of [dessus, cadre, filet, table]) { m.receiveShadow = true; scene.add(m); }
+
+  // Les pièces. `ombre` : l'ombre propre, cuite d'avance.
+  const matiere = (color: number, roughness: number, envMapIntensity: number, eclat: number) => {
+    const m = new MeshStandardMaterial({ color, roughness, envMapIntensity });
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ombre; varying float vOmbre; varying float vHaut;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOmbre = ombre; vHaut = position.y;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOmbre; varying float vHaut;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat feutre = step(vHaut, .0218); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .035, .016), feutre);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1., feutre);')
+        .replace('#include <aomap_fragment>', `float ao = vOmbre * vOmbre; reflectedLight.indirectDiffuse *= ao * .3; reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular * mix(ao, 1., .15) * (1. - feutre), vec3(${(eclat * 1.6).toFixed(2)})); reflectedLight.directDiffuse *= mix(.55, 1., vOmbre); reflectedLight.directSpecular = min(reflectedLight.directSpecular * smoothstep(.1, .7, vOmbre), vec3(${eclat.toFixed(2)}));`);
+    };
+    return m;
+  };
+  const claire = matiere(0xead0a4, 0.32, 0.5, 0.35), noire = matiere(0x120a08, 0.2, 1.15, 1.1);
+  const maillages = d.pistes.map((q) => {
+    const m = reflechi(new Mesh(donnees[q.type[1]!]!, q.type[0] === 'w' ? claire : noire));
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  });
+  // L'ombre douce sous chaque pied : c'est elle qui pose la pièce sur le bois.
+  const taches = new InstancedMesh(new PlaneGeometry(1, 1), new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'attribute float force; varying vec2 vUv; varying float vF; void main(){ vUv = uv * 2. - 1.; vF = force; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 vUv; varying float vF; void main(){ float r = length(vUv); float k = vF * pow(clamp(1. - r, 0., 1.), 1.5) * 1.5; gl_FragColor = vec4(vec3(1. - min(.88, k)), 1.); }',
+  }), d.pistes.length);
+  const forceTache = new InstancedBufferAttribute(new Float32Array(d.pistes.length), 1);
+  taches.geometry.setAttribute('force', forceTache);
+  taches.frustumCulled = false;
+  taches.renderOrder = 1;
+  scene.add(taches);
+
+  // Le décor au loin, propre à chaque film.
+  const decor = DECORS[p.decor](p.ambiance);
+  garder(decor);
+  const loin = new Group();
+  if (cote < 0) loin.rotation.y = Math.PI;
+  for (const o of decor.objets) loin.add(reflechi(o));
+  scene.add(loin);
+  const uPoints = { monde: { value: 0 }, net: { value: 1 }, flou: { value: 0 }, haut: { value: 800 }, jour: { value: 0 } };
+  const al = des(31), chaud = new Color(p.ambiance.ville), froid = new Color(p.ambiance.contre);
+  const lampes = reflechi(points(150, (_, q, c, v) => {
+    const a = al() * Math.PI * 2, r = 21 + al() * 9, k = al();
+    q.push(Math.cos(a) * r, 0.1 + al() ** 1.8 * 5.2, Math.sin(a) * r);
+    const teinte = k < 0.7 ? chaud : k < 0.86 ? froid : new Color(k < 0.94 ? 0xff3b22 : 0xfff0d0);
+    const f = 1.1 + al() * 2.6;
+    c.push(teinte.r * f, teinte.g * f, teinte.b * f);
+    v.push(al() * 6.28, 0.4 + al() * 1.4, 0);
+    return 0.16 + al() * 0.16;
+  }, uPoints, 'a = jour * (.82 + .18 * sin(monde * vie.y + vie.x));'));
+  // Poussières : quelques-unes flottent toujours, une bouffée part de chaque choc.
+  const chocs = d.evenements.filter((e) => e.quoi !== 'envol' && e.quoi !== 'rayon'), FLOTTE = 260, PAR = 26;
+  const poussieres = points(FLOTTE + chocs.length * PAR, (i, q, c, v) => {
+    if (i < FLOTTE) {
+      q.push(al() * 12 - 6, al() * 5, al() * 12 - 6); v.push(al() * 6.28, -1, 0);
+      const f = 0.12 + al() * 0.3; c.push(f, f * 0.84, f * 0.62);
+      return 0.012 + al() * 0.014;
+    }
+    const e = chocs[Math.floor((i - FLOTTE) / PAR)]!, a = al() * 6.28, r = 0.3 + al() * 0.12, dur = e.quoi === 'prise' || e.force >= 1 || e.quoi === 'roi';
+    q.push(e.x + Math.cos(a) * r, 0.03 + (e.quoi === 'prise' ? al() * 0.7 : 0), e.z + Math.sin(a) * r);
+    v.push(a, d.monde(e.t), (dur ? 0.9 : 0.25) * (0.4 + al()));
+    const f = (dur ? 1.1 : 0.25) * (0.3 + al() * 0.7); c.push(f, f * 0.8, f * 0.55);
+    return 0.012 + al() * (dur ? 0.022 : 0.01);
+  }, uPoints, `
+    if (vie.y < 0.) { p += vec3(sin(monde * .21 + vie.x), sin(monde * .16 + vie.x * 3.) * .7, cos(monde * .18 + vie.x * 2.)) * .5; p.y = mod(p.y + monde * .05, 5.); a = jour * (.6 + .4 * sin(monde * .9 + vie.x * 7.)); }
+    else { float u = monde - vie.y; a = u < 0. ? 0. : max(0., 1. - u / 1.5); a *= a; float s = (1. - exp(-2.6 * u)) * vie.z; p += vec3(cos(vie.x) * s, s * (.35 + .5 * fract(vie.x * 7.)) - .12 * u * u, sin(vie.x) * s); p.y = max(p.y, .02); }`);
+  poussieres.renderOrder = 4;
+  scene.add(lampes, poussieres);
+
+  // Le mot géant, debout dans la brume derrière les pièces.
+  await document.fonts?.load('650 200px "Instrument Sans"').catch(() => {});
+  const mot = garder(toile(2048, 480, (x) => {
+    x.font = '650 470px "Instrument Sans", system-ui, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    // Éclairé d'en haut, perdu dans la brume en bas.
+    const g = x.createLinearGradient(0, -350, 0, 0);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#d9d4cc'); g.addColorStop(1, '#4d5a70');
+    x.fillStyle = g;
+    const l = x.measureText(p.lieu.texte).width;
+    x.translate(1024, 408); x.scale(Math.min(1, 1980 / l), 1);
+    x.fillText(p.lieu.texte, 0, 0);
+  }));
+  const matMot = new MeshBasicMaterial({ map: mot, alphaTest: 0.4, alphaToCoverage: true, fog: false });
+  const lettres = reflechi(new Mesh(new PlaneGeometry(17, 17 * 480 / 2048), matMot));
+  lettres.geometry.translate(0, 2, 0);
+  lettres.position.set(0, 2.3, -9 * cote);
+  if (cote < 0) lettres.rotation.y = Math.PI;
+  scene.add(lettres);
+
+  // Les faisceaux des douches.
+  const faisceaux = douches.map(() => {
+    const u = { force: { value: 0 }, monde: uPoints.monde };
+    const g = new ConeGeometry(0.92, 9, 40, 1, true);
+    g.translate(0, 4.5, 0);
+    const m = reflechi(new Mesh(g, new ShaderMaterial({
+      uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+      vertexShader: 'varying vec3 vN, vV; varying float vY; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -q.xyz; vY = position.y / 9.; gl_Position = projectionMatrix * q; }',
+      fragmentShader: 'uniform float force; varying vec3 vN, vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1., .84, .62) * force * pow(f, 2.2) * (.03 + .15 * smoothstep(0., .8, vY)) * smoothstep(1., .75, vY), 1.); }',
+    })));
+    m.renderOrder = 3;
+    scene.add(m);
+    return { m, u };
+  });
+
+  // Les rayons : un trait au ras du bois, un voile debout au-dessus (vu de bas, le trait seul disparaît), et le cadre de la case gardée.
+  const lumineux = (uniforms: Record<string, IUniform>, corps: string, dessous = false) => new ShaderMaterial({
+    uniforms, depthTest: !dessous, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 teinte; uniform float age, force, portee; varying vec2 q; void main(){ float k = 0.; ${corps} gl_FragColor = vec4(teinte * k * force * ${dessous ? '.22' : '1.'}, 1.); }`,
+  });
+  const TRAIT = `float x = q.x * portee, tete = portee * (1. - pow(1. - clamp(age / .4, 0., 1.), 3.));
+    float bout = smoothstep(0., .25, x) * smoothstep(tete + .02, tete - .12, x), onde = .72 + .28 * sin(x * 5. - age * 8.);
+    float eclat = exp(-pow((x - tete) / .16, 2.)) * smoothstep(.55, .3, age);`;
+  const rayons = p.rayons.flatMap((r) => ciblesDe(r).map((a, i) => {
+    const [x, z] = lieu3(r.de), [cx, cz] = lieu3(a), long = Math.hypot(cx - x, cz - z) - 0.3, dx = (cx - x) / (long + 0.3), dz = (cz - z) / (long + 0.3);
+    const ami = d.fens.findLast((f) => f.t <= r.t)!.fen, piece = pieceSur(ami, r.de);
+    const u = { teinte: { value: new Color(piece === p.camp ? 0xff9a2a : 0xff2410).multiplyScalar(piece === p.camp ? 2.6 : 3) }, age: { value: 0 }, force: { value: 0 }, portee: { value: long } };
+    const g = new Group(), sol = new PlaneGeometry(long, 0.6), voile = new PlaneGeometry(long, 0.5), cadre = new PlaneGeometry(1.1, 1.1);
+    sol.rotateX(-Math.PI / 2); sol.translate(long / 2 + 0.3, 0.012, 0);
+    voile.translate(long / 2 + 0.3, 0.25, 0);
+    cadre.rotateX(-Math.PI / 2); cadre.rotateY(Math.atan2(dz, dx)); cadre.translate(long + 0.3, 0.014, 0);
+    const TRACE = `${TRAIT} float y = abs(q.y - .5) * .6; k = bout * onde * (1.3 * exp(-y * y / .0022) + .5 * exp(-y * y / .014)) + eclat * exp(-y * y / .014) * 2.;`;
+    const CADRE = 'vec2 c = abs(q - .5) * 1.1; float m = max(c.x, c.y) - .45; float a = smoothstep(.28, .5, age); k = a * (1.2 * exp(-m * m / .0011) + .4 * exp(-abs(m) / .07) * step(m, 0.) + .1 * step(m, 0.)) * (.85 + .15 * sin(age * 5.)) * (1. + 1.2 * exp(-pow((age - .45) / .16, 2.)));';
+    g.add(
+      new Mesh(sol, lumineux(u, TRACE)), new Mesh(cadre, lumineux(u, CADRE)),
+      new Mesh(voile, lumineux(u, `${TRAIT} float y = q.y * .5; k = (bout * onde * .6 + eclat * .7) * exp(-y / .085) * smoothstep(.5, .3, y);`)),
+      // On devine le trait à travers les pièces : aucune ne cache l'idée.
+      new Mesh(sol, lumineux(u, TRACE, true)), new Mesh(cadre, lumineux(u, CADRE, true)),
+    );
+    for (const m of g.children) m.renderOrder = 2;
+    g.position.set(x, 0, z);
+    g.rotation.y = -Math.atan2(dz, dx);
+    scene.add(g);
+    return { g, u, t: r.t + i * 0.12, fin: r.fin };
+  }));
+
+  const position = new Vector3(), vise = new Vector3(), net = new Vector3(), v = new Vector3(), droit = new Quaternion(), penche = new Quaternion(), axe = new Vector3(), HAUT = new Vector3(0, 1, 0), porte = new Object3D();
+  const placer = (q: Point, t: number, r: Vector3) => r.fromArray(lieuDe(d, q, t));
+  let qualite = depart ?? 1, large = 4, haut = 4, format = 1, L = 4, H = 4;
+
+  /** L'angle vertical : le carré central garde toujours le même cadrage. */
+  const angle = (focale: number) => { const k = Math.tan((focale * Math.PI) / 360); return Math.min(84, (2 * Math.atan(format >= 1 ? k : k / Math.max(format, 0.42)) * 180) / Math.PI); };
+  const melange = (q: Plan, k: number, t: number) => {
+    position.fromArray(q.de).lerp(v.fromArray(q.a ?? q.de), k);
+    placer(q.vise, t, vise);
+    if (q.viseA) vise.lerp(placer(q.viseA, t, v), k);
+    placer(q.net ?? q.vise, t, net);
+    if (q.netA) net.lerp(placer(q.netA, t, v), k);
+    else if (!q.net && q.viseA) net.copy(vise);
+  };
 
   function dessiner(t: number) {
-    // La lampe hésite, puis s'allume.
-    const s = t - p.lampadaire;
-    const allume = s < 0 ? 0 : s < 0.12 ? 0.8 : s < 0.25 ? 0.05 : s < 0.34 ? 0.6 : s < 0.5 ? 0.12 : doux((s - 0.5) / 0.5) * (0.97 + 0.03 * Math.sin(t * 9) * Math.sin(t * 3.7));
-    ampoule.intensity = 26 * allume;
-    spot.intensity = 210 * allume;
-    (lueur.material as SpriteMaterial).opacity = 0.5 * allume;
-    verre.color.setRGB(0.16 + 1.5 * allume, 0.12 + 1.05 * allume, 0.09 + 0.6 * allume);
+    const monde = d.monde(t), aube = doux((t - p.aube) / 2.2);
+    uPoints.monde.value = monde;
+    uPoints.jour.value = 0.25 + 0.75 * aube;
 
+    // Lumières.
+    let nuit = 0;
+    p.lumieres.forEach((x) => { nuit = Math.max(nuit, x.nuit * fenetre(t, x.t, x.fin)); });
+    nuit *= 0.85;
+    const actives = p.lumieres.filter((x) => t >= x.t && t <= x.fin).flatMap((x) => x.cases.map((c, i) => ({ c, f: fenetre(t, x.t + i * 0.12, x.fin) })));
+    douches.forEach((s, i) => {
+      const a = actives[i], { m, u } = faisceaux[i]!;
+      s.intensity = a ? 7 * a.f : 0;
+      u.force.value = a?.f ?? 0;
+      m.visible = !!a;
+      if (!a) return;
+      const [x, z] = lieu3(a.c);
+      s.position.set(x, 9, z); s.target.position.set(x, 0, z); s.target.updateMatrixWorld();
+      m.position.set(x, 0.01, z);
+    });
+    for (const r of rayons) {
+      r.g.visible = t >= r.t && t < r.fin;
+      r.u.age.value = t - r.t;
+      r.u.force.value = Math.min(1, (r.fin - t) / 0.3);
+    }
+    const reste = 1 - nuit;
+    cle.intensity = 5 * aube * reste;
+    contre.intensity = (0.25 + 0.75 * aube) * (0.7 + 0.9 * nuit);
+    ciel.intensity = 0.22 * aube * reste;
+    scene.environmentIntensity = (0.12 + 0.88 * aube) * (0.12 + 0.88 * reste);
+
+    // Pièces.
     etatA(d, t).forEach((e, i) => {
       const m = maillages[i]!;
       m.visible = e.visible;
-      if (!e.visible) return;
       m.position.set(e.x, e.y, e.z);
-      droit.setFromAxisAngle(haut, e.type[0] === 'b' ? Math.PI : 0);
-      const angle = e.prise ? e.prise * 1.5 : e.chute * 1.48;
-      if (angle) {
-        axe.set(e.prise ? 0.3 : 0, 0, e.prise ? -1 : 1).normalize();
-        m.quaternion.setFromAxisAngle(axe, angle).multiply(droit);
-        m.position.y += e.prise ? -e.prise * 0.9 : e.chute * 0.2;
-        m.scale.setScalar(e.prise ? Math.max(0.01, 1 - e.prise * 0.6) : 1);
-      } else { m.quaternion.copy(droit); m.scale.setScalar(1); }
+      // La croix du roi se montre de face.
+      // La croix du roi se montre de face, la fente du fou regarde l'adversaire.
+      droit.setFromAxisAngle(HAUT, e.type[1] === 'k' ? Math.PI / 2 : (e.type[0] === 'b' ? Math.PI : 0) + (e.type[1] === 'b' ? Math.PI / 2 : 0));
+      m.quaternion.copy(e.angle ? penche.setFromAxisAngle(axe.set(e.pz, 0, -e.px), e.angle).multiply(droit) : droit);
+      const r = PIED[e.type[1]!]! * 3.1;
+      porte.position.set(e.x, 0.002, e.z); porte.rotation.set(-Math.PI / 2, 0, 0); porte.scale.set(r, r, 1); porte.updateMatrix();
+      taches.setMatrixAt(i, porte.matrix);
+      forceTache.setX(i, e.visible && Math.max(Math.abs(e.x), Math.abs(e.z)) < 4 ? borne(1 - e.y / 0.7) * borne(1.25 - Math.abs(e.angle)) : 0);
     });
+    taches.instanceMatrix.needsUpdate = forceTache.needsUpdate = true;
 
-    for (const { x, g, mats } of lumieres) {
-      const f = fenetre(t, x.t, x.fin);
-      g.visible = f > 0;
-      for (const { m, force } of mats) m.opacity = force * f * (0.88 + 0.12 * Math.sin(t * 4));
-      g.traverse((o: Object3D) => { if (o.name === 'point') (o as PointLight).intensity = 9 * f; });
-    }
-    for (const n of nappes) n.position.x = ((n.userData.x + n.userData.v * t + 18) % 36) - 18;
+    // Mot géant et ville.
+    const mo = t < p.lieu.fin ? doux((t - p.lieu.t) / 0.25) : 0;
+    lettres.visible = mo > 0;
+    matMot.color.setRGB(0.95 * mo, 0.86 * mo, 0.74 * mo);
+    const j = 0.35 + 0.65 * aube, s = (0.4 + 0.6 * reste) * j;
+    decor.eclairer(s, t);
+    scene.background = fond.clone().multiplyScalar(0.45 + 0.55 * reste * j);
 
-    const i = p.plans.findLastIndex((q) => q.t <= t), plan = p.plans[Math.max(0, i)]!;
-    const fin = p.plans[i + 1]?.t ?? p.duree;
-    const k = (t - plan.t) / (fin - plan.t), adouci = i === p.plans.length - 1 ? doux(k) : k * 0.75 + doux(k) * 0.25;
-    pos.fromArray(plan.de).lerp(v.fromArray(plan.a), adouci);
-    vise.fromArray(plan.vise);
-    if (plan.viseA) vise.lerp(v.fromArray(plan.viseA), adouci);
-    // Écran étroit : on recule un peu en plus d'élargir l'angle.
-    if (etroit < 1) pos.sub(vise).multiplyScalar(1 + (1 - etroit) * 0.35).add(vise);
-    for (const c of chocs) {
-      const a = t - c;
-      if (a >= 0 && a < 0.4) { const f = (1 - a / 0.4) ** 2 * 0.07; pos.x += Math.sin(a * 90) * f; pos.y += Math.cos(a * 76) * f; }
+    // Caméra.
+    const i = Math.max(0, p.plans.findLastIndex((q) => q.t <= t)), plan = p.plans[i]!, fin = p.plans[i + 1]?.t ?? p.duree;
+    melange(plan, ALLURES[plan.allure ?? 'egal'](borne((t - plan.t) / (fin - plan.t))), t);
+    // Une main tient la caméra ; les chocs la secouent.
+    let choc = 0;
+    for (const e of d.evenements) {
+      const a = t - e.t;
+      if (a >= 0 && a < 0.6 && e.quoi !== 'envol' && e.quoi !== 'rayon') choc += (e.quoi === 'prise' ? 1 : e.quoi === 'roi' ? 0.8 : e.force >= 1 ? 0.9 : 0.12) * Math.exp(-7.5 * a);
     }
-    camera.position.copy(pos);
+    choc = Math.min(1.3, choc);
+    const portee = Math.tan((plan.focale * Math.PI) / 360) * position.distanceTo(vise);
+    position.x += portee * (0.006 * Math.sin(t * 1.3) + 0.03 * choc * Math.sin(t * 71));
+    position.y += portee * (0.005 * Math.sin(t * 1.7 + 1) + 0.035 * choc * Math.cos(t * 83));
+    camera.position.copy(position);
+    camera.up.set(0, 1, 0);
+    if (Math.abs(position.x - vise.x) + Math.abs(position.z - vise.z) < 0.5) camera.up.set(0, 0, -cote);
     camera.lookAt(vise);
-    rendu.toneMappingExposure = 1.25 * Math.min(doux(t / 0.8), 1);
+    camera.rotateZ(((plan.roulis ?? 0) * Math.PI) / 180 + 0.006 * choc * Math.sin(t * 47));
+    camera.fov = angle(plan.focale * (1 - 0.025 * choc));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    const recul = v.copy(net).sub(position).dot(camera.getWorldDirection(axe)), flou = (plan.flou ?? 1) * (t < p.lieu.fin ? 1 : 0.7);
+    uPoints.net.value = Math.max(0.3, recul); uPoints.flou.value = flou;
+
+    rendu.info.reset();
+    rendu.shadowMap.needsUpdate = true;
+    const q = QUALITES[qualite]!;
+    if (q.reflet) {
+      // Le miroir : même objectif, sous le plateau, tête en bas.
+      miroir.projectionMatrix.copy(camera.projectionMatrix);
+      miroir.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+      miroir.position.set(position.x, -position.y, position.z);
+      const cible = camera.getWorldDirection(axe).multiply(v.set(1, -1, 1)).add(miroir.position);
+      miroir.up.copy(camera.up).multiply(v.set(-1, 1, -1)).multiplyScalar(-1);
+      if (camera.up.y) miroir.up.set(0, -1, 0);
+      miroir.lookAt(cible);
+      miroir.updateMatrixWorld();
+      uReflet.mReflet.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(miroir.projectionMatrix).multiply(miroir.matrixWorldInverse);
+      uReflet.kReflet.value = 0;
+      // Les lampes se dessinent en pixels : le miroir en a moins.
+      uPoints.haut.value = reflet.height;
+      rendu.setRenderTarget(reflet);
+      rendu.render(scene, miroir);
+    }
+    uReflet.kReflet.value = q.reflet ? 1 : 0;
+    uPoints.haut.value = H;
+    rendu.setRenderTarget(optique.cible);
     rendu.render(scene, camera);
+    optique.tirer(camera, { net: Math.max(0.3, recul), flou, expo: 1.12 * doux(t / 0.9) * (1 + 0.28 * choc * choc), choc, t, vignette: 1 });
   }
 
-  // Si l'appareil peine, on dessine moins de pixels.
-  let lentes = 0, avant = 0;
-  return {
+  function regler() {
+    const q = QUALITES[qualite]!, k = Math.min(1, Math.sqrt((q.pixels * 1e6) / (large * haut)));
+    L = Math.max(2, Math.round((large * k) / 2) * 2); H = Math.max(2, Math.round((haut * k) / 2) * 2);
+    rendu.setSize(L, H, false);
+    optique.taille(L, H, q.lissage);
+    optique.prises(q.prises);
+    if (q.reflet) reflet.setSize(Math.round(L * q.reflet), Math.round(H * q.reflet));
+    if (cle.shadow.mapSize.x !== q.ombre) { cle.shadow.mapSize.set(q.ombre, q.ombre); cle.shadow.map?.dispose(); cle.shadow.map = null; }
+  }
+  const alleger = () => { if (qualite < QUALITES.length - 1) { qualite++; regler(); } };
+
+  let lentes = 0, images = 0, avant = 0, repos = 45;
+  const api: Scene3D = {
+    qualite: () => qualite,
     dessiner(t) {
-      const m = performance.now();
-      if (avant && m - avant > 45 && m - avant < 500) lentes++; else if (lentes) lentes -= 0.5;
+      // Si l'appareil peine, on allège. Certains téléphones se limitent à 30 images par seconde pour ménager la pile
+      // sans être débordés : on chronomètre une image avant de toucher à la qualité.
+      const m = performance.now(), ecart = m - avant;
+      if (avant && ecart < 400) { images++; if (ecart > 24) lentes++; }
       avant = m;
-      if (lentes > 20 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.7); rendu.setPixelRatio(ratio); lentes = 0; }
+      if (images >= repos) {
+        if (lentes > images * 0.45) { mesurer(t); if (mesurer(t) > 13) { alleger(); repos = 45; } else repos = 360; avant = 0; }
+        images = lentes = 0;
+      }
       dessiner(t);
     },
-    taille(largeur, hauteur) {
-      const r = largeur / hauteur;
-      etroit = Math.min(1, r);
-      camera.aspect = r;
-      // On garde environ 46° de large, même debout sur un téléphone.
-      camera.fov = r >= 1.2 ? 40 : Math.min(68, (2 * Math.atan(Math.tan((46 * Math.PI) / 360) / r) * 180) / Math.PI);
-      camera.updateProjectionMatrix();
-      rendu.setSize(largeur, hauteur, false);
+    taille(l, h) {
+      const r = Math.min(devicePixelRatio || 1, 2);
+      large = Math.max(2, l * r); haut = Math.max(2, h * r);
+      format = camera.aspect = l / Math.max(1, h);
+      // Le mot tient dans la largeur, même sur un téléphone debout.
+      const serre = Math.min(1, 0.6 * Math.max(1, format));
+      lettres.scale.setScalar(serre);
+      lettres.position.y = 2.3 + (1 - serre) * 2.2;
+      regler();
     },
     fermer() {
-      scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose(); } });
-      tex.dispose();
-      textureFaisceau.dispose();
+      scene.traverse((o) => { if (o instanceof Mesh || o instanceof Points) { o.geometry.dispose(); for (const m of [o.material as Material | Material[]].flat()) m.dispose(); } });
+      taches.dispose();
+      for (const x of jeter) x.dispose();
+      cle.shadow.map?.dispose();
+      optique.fermer();
       rendu.dispose();
+      // Sans ça, le navigateur garde la place de chaque film vu.
+      rendu.forceContextLoss();
     },
   };
+
+  /** Répétition générale, avant le lever du rideau : tout est compilé, et on choisit la qualité que l'appareil tient. */
+  api.taille(ecran.clientWidth || 640, ecran.clientHeight || 360);
+  const gl = rendu.getContext(), un = new Uint8Array(4), essais = [0, 5, 17.5, 23, 29.1, 33].map((k) => (k / 42) * p.duree);
+  const mesurer = (t: number) => { const m = performance.now(); dessiner(t); rendu.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, un); return performance.now() - m; };
+  lettres.visible = true;
+  rendu.setRenderTarget(optique.cible);
+  await rendu.compileAsync(scene, camera).catch(() => {});
+  for (const t of essais) { mesurer(t); await new Promise((r) => setTimeout(r)); }
+  if (depart === undefined) for (let tour_ = 0; tour_ < 4; tour_++) {
+    const m = [essais[1]!, essais[3]!, essais[4]!].map((t) => { mesurer(t); return mesurer(t); }).sort((a, b) => a - b)[1]!;
+    if (m > 13) alleger();
+    else { if (tour_ === 0 && m < 5 && qualite === 1) { qualite = 0; regler(); mesurer(5); continue; } break; }
+    await new Promise((r) => setTimeout(r));
+  }
+  dessiner(0);
+  return api;
 }

@@ -2,7 +2,7 @@ import type { Situation } from '../contenu/types.ts';
 
 const MINIMUMS = { c5: 1, qb6: 1, bf5: 1, bd6: 1, g6: 1, attaque: 2 } as const;
 
-function melanger<T>(liste: readonly T[], hasard: () => number): T[] {
+export function melanger<T>(liste: readonly T[], hasard: () => number): T[] {
   const l = [...liste];
   for (let i = l.length - 1; i > 0; i--) {
     const j = Math.floor(hasard() * (i + 1));

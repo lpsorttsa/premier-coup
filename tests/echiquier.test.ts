@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
-import { associer, piecesDe } from '../src/ui/pieces.ts';
+import { associer, caseEn, piecesDe, vue } from '../src/ui/pieces.ts';
 import { AU_REPOS, deplacer, toucher } from '../src/ui/selection.ts';
 
 const legaux = new Chess().moves({ verbose: true });
@@ -51,5 +51,14 @@ describe('suivre les pièces d’une position à l’autre', () => {
     expect(new Set(p.map((x) => x.id)).size).toBe(30);
     expect(p.find((x) => x.case === 'f1')!.id).toBe(depart.find((x) => x.case === 'h1')!.id);
     expect(p.find((x) => x.case === 'g1')!.type).toBe('wk');
+  });
+});
+
+describe('sens de l’échiquier', () => {
+  test('les Blancs en bas, ou les Noirs en bas', () => {
+    expect([vue('a8'), vue('h1'), vue('a8', true), vue('h1', true)]).toEqual([[0, 0], [7, 7], [7, 7], [0, 0]]);
+  });
+  test('chaque case se retrouve, dans les deux sens', () => {
+    for (const sens of [false, true]) for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) expect(vue(caseEn(x, y, sens), sens)).toEqual([x, y]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { STATIONS, type Station } from '../src/contenu/types.ts';
-import { etat, marquerEtape, nouvelle, pourcent, recaler, reussir, terminer, type Progression } from '../src/logique/progression.ts';
+import { etat, nouvelle, pourcent, recaler, terminer, type Progression } from '../src/logique/progression.ts';
 
 const J = '2026-12-29';
 const jusqua = (n: number, jour = J) => STATIONS.slice(0, n).reduce<Progression>((p, s) => terminer(p, 'london', s, jour), nouvelle());
@@ -52,18 +52,5 @@ describe('pourcentage', () => {
   test('0 % au départ, 100 % à la maîtrise', () => {
     expect(pourcent(nouvelle(), 'london')).toBe(0);
     expect(pourcent(terminer(jusqua(8), 'london', 'maitrise', '2027-01-05'), 'london')).toBe(100);
-  });
-});
-
-describe('reprendre où on était', () => {
-  test('garde l’étape et les situations réussies, puis les oublie quand la station est finie', () => {
-    let p = jusqua(1);
-    p = marquerEtape(p, 'london', 'bases', 4);
-    p = reussir(reussir(p, 'london', 'london-bases-01'), 'london', 'london-bases-01');
-    expect(p.openings.london?.etapes?.bases).toBe(4);
-    expect(p.openings.london?.reussies).toEqual(['london-bases-01']);
-    p = terminer(p, 'london', 'bases', J);
-    expect(p.openings.london?.etapes?.bases).toBeUndefined();
-    expect(p.openings.london?.reussies).toEqual([]);
   });
 });

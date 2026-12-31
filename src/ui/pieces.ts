@@ -16,6 +16,9 @@ export function piecesDe(fen: string): Omit<Piece, 'id'>[] {
 
 export const colonne = (c: string): number => c.charCodeAt(0) - 97;
 export const rangee = (c: string): number => 8 - Number(c[1]);
+/** Où dessiner une case : colonne et rangée à l'écran, à partir du coin en haut à gauche. */
+export const vue = (c: string, retourne = false): [number, number] => (retourne ? [7 - colonne(c), 7 - rangee(c)] : [colonne(c), rangee(c)]);
+export const caseEn = (x: number, y: number, retourne = false): string => (retourne ? 'hgfedcba'[x]! + (y + 1) : 'abcdefgh'[x]! + (8 - y));
 const distance = (a: string, b: string) => Math.hypot(colonne(a) - colonne(b), rangee(a) - rangee(b));
 
 /** Garde l'identité de chaque pièce d'une position à l'autre, pour qu'elle glisse au lieu de sauter. */

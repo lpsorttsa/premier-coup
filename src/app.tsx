@@ -1,19 +1,31 @@
 import { Component, render, type ComponentChildren } from 'preact';
-import { lazy, Suspense } from 'preact/compat';
+import { flushSync, lazy, Suspense } from 'preact/compat';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { CONTENUS } from './contenu/index.ts';
-import { STATIONS, type Station as TStation } from './contenu/types.ts';
-import { etat, recaler, terminer, type Progression } from './logique/progression.ts';
+import { recaler, terminer, type Progression } from './logique/progression.ts';
 import { jour } from './logique/revisions.ts';
-import { charger, enregistrer } from './logique/sauvegarde.ts';
+import { charger, enregistrer, relire } from './logique/sauvegarde.ts';
 import { Accueil } from './ui/Accueil.tsx';
+import { Compte } from './ui/Compte.tsx';
+import { useConnexion } from './ui/connexion.ts';
 import { debloquer, reglerSon } from './ui/bruit.ts';
-import { routeStation, type Ctx } from './ui/contexte.ts';
-import { Ligne } from './ui/Ligne.tsx';
+import { chapitre, CONTENUS } from './contenu/index.ts';
+import { CHAPITRES, type IdChapitre } from './contenu/types.ts';
+import { estFait, faits, finir, prochain, rattraper } from './logique/chapitres.ts';
+import { routeExercer, routeLecon, type Ctx } from './ui/contexte.ts';
+import { Examen } from './ui/Examen.tsx';
+import { Exercer } from './ui/Exercer.tsx';
+import { Fin } from './ui/Fin.tsx';
+import { Decouvrir } from './ui/Decouvrir.tsx';
+import { Opening } from './ui/Opening.tsx';
 import pieces from './ui/pieces.svg?raw';
+import { Pratique } from './ui/Pratique.tsx';
 import { Reglages } from './ui/Reglages.tsx';
 import { Revision } from './ui/Revision.tsx';
-import { Station } from './ui/Station.tsx';
+import { lireRoute, type Route } from './ui/routes.ts';
+import { Lecon } from './ui/Lecon.tsx';
+import { Suite } from './ui/Fin.tsx';
+import { demarrerTheme } from './ui/theme.ts';
+import { changer, sorte } from './ui/transition.ts';
 import './ui/styles.css';
 
 const Intro = lazy(() => import('./intro/Intro.tsx'));
@@ -21,75 +33,134 @@ const Intro = lazy(() => import('./intro/Intro.tsx'));
 let stockage: Storage | null = null;
 try { stockage = window.localStorage; } catch { /* navigation privée stricte */ }
 const depart = stockage ? charger(stockage) : { progression: undefined, abime: false };
+demarrerTheme();
+history.scrollRestoration = 'manual';
+
+/** Toute progression qui entre dans l'app passe par ici : lue, importée, venue d'un autre onglet ou d'une leçon finie. */
+const aJour = (p: Progression, auj: string): Progression => Object.keys(p.openings).filter((o) => Object.hasOwn(CONTENUS, o)).reduce((q, o) => rattraper(q, o, auj), recaler(p, auj));
 
 function App() {
   const [auj, setAuj] = useState(() => jour(new Date()));
-  const [p, setP] = useState<Progression>(() => recaler(depart.progression ?? { v: 1, openings: {}, revisions: {}, son: true }, auj));
-  const [route, setRoute] = useState(location.hash || '#/');
+  const [p, setP] = useState<Progression>(() => aJour(depart.progression ?? { v: 1, openings: {}, revisions: {}, son: true }, auj));
+  const [[route, avant], setRoute] = useState<[Route, Route | null]>(() => [lireRoute(location.hash, p, auj), null]);
   const [abime, setAbime] = useState(depart.abime);
   const [sauve, setSauve] = useState(true);
   const courant = useRef(p);
+  const ici = useRef(route);
+  const garde = useRef(true), dire = useRef(() => {});
 
+  // Si l'appareil refuse d'enregistrer, seule la mémoire est à jour.
+  const fraiche = useCallback(() => (stockage && garde.current ? relire(stockage, courant.current) : courant.current), []);
   const maj = useCallback((f: (p: Progression) => Progression) => {
-    const q = f(courant.current);
+    const q = aJour(f(fraiche()), jour(new Date()));
     if (q === courant.current) return;
     courant.current = q;
     setP(q);
-    setSauve(!!stockage && enregistrer(stockage, q));
+    setSauve(garde.current = !!stockage && enregistrer(stockage, q));
+    dire.current();
   }, []);
   const aller = useCallback((r: string) => { location.hash = r.slice(1); }, []);
 
   useEffect(() => { reglerSon(p.son); }, [p.son]);
   useEffect(() => {
-    const surRoute = () => { setRoute(location.hash || '#/'); window.scrollTo(0, 0); };
+    let hauteur = 0, dejaAnime = false;
+    // Le geste « revenir » d'un téléphone fait déjà glisser la page.
+    const surRetourArriere = (e: PopStateEvent) => { dejaAnime = !!e.hasUAVisualTransition; };
+    const surRoute = () => {
+      const de = ici.current, vers = lireRoute(location.hash, courant.current, jour(new Date()));
+      if (de.ecran === 'accueil') hauteur = window.scrollY;
+      const opening = (x: Route) => ('opening' in x ? x.opening : undefined);
+      const choix = dejaAnime ? 'aucune' : sorte(de, vers);
+      dejaAnime = false;
+      changer(choix, opening(vers) ?? opening(de), () => {
+        // L'adresse a pu changer encore : c'est toujours elle qui décide.
+        const r = lireRoute(location.hash, courant.current, jour(new Date())), quitte = ici.current;
+        ici.current = r;
+        flushSync(() => { setAuj(jour(new Date())); setRoute([r, quitte]); });
+        window.scrollTo(0, r.ecran === 'accueil' ? hauteur : 0);
+        const cible = r.ecran === 'accueil' && document.querySelector<HTMLElement>(`[data-carte="${opening(quitte)}"]`);
+        const main = document.querySelector<HTMLElement>('main');
+        if (cible) cible.focus({ preventScroll: true });
+        else if (!main?.contains(document.activeElement)) main?.focus({ preventScroll: true });
+      });
+    };
     const surRetour = () => { if (!document.hidden) setAuj(jour(new Date())); };
     // Un autre onglet a avancé : on le suit au lieu de l'écraser.
     const surStockage = (e: StorageEvent) => {
       if (e.key !== 'premier-coup' || !e.newValue || !stockage) return;
       const lu = charger(stockage);
-      if (!lu.abime) { courant.current = lu.progression; setP(lu.progression); }
+      if (!lu.abime) { courant.current = aJour(lu.progression, jour(new Date())); setP(courant.current); }
     };
+    addEventListener('popstate', surRetourArriere);
     addEventListener('hashchange', surRoute);
     for (const g of ['pointerup', 'click', 'keydown']) addEventListener(g, debloquer, true);
     document.addEventListener('visibilitychange', surRetour);
     addEventListener('storage', surStockage);
-    return () => { for (const g of ['pointerup', 'click', 'keydown']) removeEventListener(g, debloquer, true); removeEventListener('hashchange', surRoute); document.removeEventListener('visibilitychange', surRetour); removeEventListener('storage', surStockage); };
+    return () => { for (const g of ['pointerup', 'click', 'keydown']) removeEventListener(g, debloquer, true); removeEventListener('popstate', surRetourArriere); removeEventListener('hashchange', surRoute); document.removeEventListener('visibilitychange', surRetour); removeEventListener('storage', surStockage); };
   }, []);
 
-  const ctx: Ctx = { p, auj, maj, aller };
+  const { connexion, bouge } = useConnexion(import.meta.env.VITE_SERVICE as string | undefined, stockage, fraiche, maj);
+  dire.current = bouge;
+  const ctx: Ctx = { p, auj, maj, aller, connexion };
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: pieces }} />
-      {abime && <Bandeau fermer={() => setAbime(false)}>Ta sauvegarde était illisible, alors l’app repart à zéro. L’ancienne est gardée de côté. Si tu as un code, colle-le dans les réglages.</Bandeau>}
-      {!sauve && <Bandeau>Cet appareil refuse d’enregistrer ta progression. Copie ton code dans les réglages avant de fermer.</Bandeau>}
-      <Ecran ctx={ctx} route={route} />
+      {abime && <Bandeau fermer={() => setAbime(false)}>Ta sauvegarde était illisible, alors l’app repart à zéro. L’ancienne est gardée de côté. Si tu as un code, colle-le dans le menu, sous « Sauvegarde ».</Bandeau>}
+      {!sauve && <Bandeau>Cet appareil refuse d’enregistrer ta progression. Copie ton code dans le menu, sous « Sauvegarde », avant de fermer.</Bandeau>}
+      {connexion?.statut === 'zero' && route.ecran === 'accueil' && <Bandeau fermer={() => aller('#/compte')} bouton="Voir">« {connexion.nom} » a été remis à zéro sur un autre appareil. Ta progression d’ici est encore là.</Bandeau>}
+      <Ecran ctx={ctx} route={route} avant={avant} />
     </>
   );
 }
 
-function Ecran({ ctx, route }: { ctx: Ctx; route: string }) {
-  const [, un = '', deux] = route.split('/');
-  if (un === 'reglages') return <Reglages ctx={ctx} />;
-  if (un === 'revoir') return <Revision ctx={ctx} />;
-  if (Object.hasOwn(CONTENUS, un)) {
-    const s = STATIONS.find((x) => x === deux) as TStation | undefined;
-    const x = s && etat(ctx.p, un, s, ctx.auj);
-    if (s === 'intro') {
-      const finir = () => { ctx.maj((p) => terminer(p, un, 'intro', ctx.auj)); ctx.aller(routeStation(un, 'bases')); };
+function Ecran({ ctx, route: r, avant }: { ctx: Ctx; route: Route; avant: Route | null }) {
+  switch (r.ecran) {
+    case 'accueil': return <Accueil ctx={ctx} />;
+    case 'compte': return ctx.connexion ? <Compte ctx={ctx} connexion={ctx.connexion} /> : <Accueil ctx={ctx} />;
+    case 'reglages': return <Reglages ctx={ctx} />;
+    case 'revoir': return <Revision ctx={ctx} opening={'opening' in r ? r.opening : undefined} />;
+    case 'decouvrir': return <Decouvrir key={r.opening} ctx={ctx} opening={r.opening} />;
+    // On revient sur l'onglet d'où on est parti.
+    case 'opening': return <Opening key={r.opening} ctx={ctx} opening={r.opening} onglet={avant && ['pratiquer', 'exercer', 'examen'].includes(avant.ecran) ? 1 : avant?.ecran === 'revoir' ? 2 : 0} />;
+    case 'pratiquer': return <Pratique ctx={ctx} opening={r.opening} />;
+    case 'lecon': return <UneLecon key={r.chapitre} ctx={ctx} opening={r.opening} id={r.chapitre} />;
+    case 'exercer': return <Exercer key={r.chapitre} ctx={ctx} opening={r.opening} id={r.chapitre} />;
+    case 'examen': return <Examen key={r.station} ctx={ctx} opening={r.opening} station={r.station} />;
+    case 'intro': {
+      // Sans leçons, rien à retenir : la version 1 en ligne lit la même sauvegarde et n'aime pas l'inconnu.
+      const lecons = !!CONTENUS[r.opening];
+      const finir = () => { if (!lecons) { ctx.aller(`#/${r.opening}`); return; } ctx.maj((p) => terminer(p, r.opening, 'intro', ctx.auj)); ctx.aller(faits(ctx.p, r.opening).length ? `#/${r.opening}` : routeLecon(r.opening, 'depart')); };
       return (
-        <Filet repli={<Ligne ctx={ctx} opening={un} />}>
-          <Suspense fallback={<div class="nuit"><button class="passer" onClick={finir}>Passer</button></div>}><Intro son={ctx.p.son} finir={finir} quitter={() => ctx.aller(`#/${un}`)} /></Suspense>
+        <Filet key={r.opening} repli={
+          <Fin gagne={false} titre="Le film ne s’ouvre pas" actions={<><button class="gros" onClick={finir}>Passer à la suite</button><button class="gros pale" onClick={() => ctx.aller(`#/${r.opening}`)}>Retour</button></>}>
+            <p>Ta connexion est peut-être coupée. Tu pourras revoir le film plus tard.</p>
+          </Fin>}>
+          <Suspense fallback={<main class="nuit"><button class="passer" onClick={finir}>Passer</button></main>}><Intro bouton={lecons ? 'Commencer' : 'Terminer'} opening={r.opening} son={ctx.p.son} finir={finir} quitter={() => ctx.aller(`#/${r.opening}`)} /></Suspense>
         </Filet>
       );
     }
-    if (s && (x === 'ouverte' || x === 'faite')) return <Station key={`${un}/${s}`} ctx={ctx} opening={un} station={s} />;
-    return <Ligne ctx={ctx} opening={un} />;
   }
-  return <Accueil ctx={ctx} />;
 }
 
-const Bandeau = ({ children, fermer }: { children: ComponentChildren; fermer?: () => void }) => (
-  <div class="bandeau" role="alert"><p>{children}</p>{fermer && <button class="second" onClick={fermer}>Compris</button>}</div>
+/** Une leçon, puis la suivante. Les exercices attendent : on y va si on veut. */
+function UneLecon({ ctx, opening, id }: { ctx: Ctx; opening: string; id: IdChapitre }) {
+  const n = faits(ctx.p, opening).length, apres = CONTENUS[opening]!.chapitres.slice(CHAPITRES.indexOf(id) + 1);
+  // La prochaine pas encore faite, plus loin puis plus tôt ; quand tout est fait, simplement la suivante.
+  const reste = apres.find((c) => !estFait(ctx.p, opening, c.id))?.id ?? prochain(ctx.p, opening) ?? apres[0]?.id;
+  const suivante = reste && reste !== id ? chapitre(opening, reste) : undefined;
+  const quitter = () => ctx.aller(`#/${opening}`);
+  return (
+    <Lecon chapitre={chapitre(opening, id)} quitter={quitter} onFini={() => ctx.maj((p) => finir(p, opening, id, ctx.auj))}
+      bilan={<p>{n === CHAPITRES.length ? 'Les dix leçons sont finies.' : n > 1 ? `${n} leçons sur ${CHAPITRES.length}.` : `Une leçon sur ${CHAPITRES.length}.`}</p>}
+      actions={<>
+        <button class={suivante ? 'gros pale' : 'gros'} onClick={() => ctx.aller(routeExercer(opening, id))}>M’exercer</button>
+        {suivante && <Suite onClick={() => ctx.aller(routeLecon(opening, suivante.id))}>{suivante.nom}</Suite>}
+      </>} />
+  );
+}
+
+const Bandeau = ({ children, fermer, bouton = 'Compris' }: { children: ComponentChildren; fermer?: () => void; bouton?: string }) => (
+  <div class="bandeau" role="alert"><p>{children}</p>{fermer && <button class="gros pale" onClick={fermer}>{bouton}</button>}</div>
 );
 
 class Filet extends Component<{ repli: ComponentChildren; children: ComponentChildren }, { casse: boolean }> {

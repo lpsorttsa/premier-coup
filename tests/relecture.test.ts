@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { Color, Square } from 'chess.js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { LECONS, SITUATIONS } from '../src/contenu/london/situations.ts';
+import { CHAPITRES_LONDON } from '../src/contenu/london/chapitres.ts';
+import { SITUATIONS } from '../src/contenu/london/situations.ts';
 import verdictsJson from '../src/contenu/london/verdicts.json';
 import type { Verdicts } from '../src/contenu/types.ts';
 import { juger, position } from '../src/logique/juger.ts';
@@ -18,7 +19,10 @@ const nu = (san: string) => san.replace(/[+#x]/g, '');
 describe('les flèches ne montrent pas une gaffe', () => {
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 99 };
   const cas = [
-    ...LECONS.flatMap((l) => l.etapes.map((e) => ({ nom: `${l.station} ${e.titre}`, avant: e.avant, coup: e.coup, fleches: e.fleches ?? [] }))),
+    ...CHAPITRES_LONDON.flatMap((c) => c.coups.map((k, i) => ({
+      nom: `${c.id} ${k.san}`, coup: k.san as string | undefined, fleches: k.fleches ?? [],
+      avant: [c.avant, c.noir, ...c.coups.slice(0, i).flatMap((x) => [x.san, x.noir])].filter(Boolean).join(' '),
+    }))),
     ...SITUATIONS.map((s) => ({ nom: s.id, avant: s.avant, coup: s.idee[0], fleches: s.fleches ?? [] })),
   ];
   test('aucune flèche n’envoie la dame blanche sur une case vide où une pièce plus faible la prend', () => {
@@ -114,7 +118,7 @@ describe('mise à jour hors ligne', () => {
       const ecoute: Record<string, (e: unknown) => void> = {};
       const effaces: string[] = [];
       const cache = { addAll: async () => {}, match: async () => new Response(page) };
-      const caches = { open: async () => cache, delete: async (n: string) => { effaces.push(n); return true; } };
+      const caches = { match: async () => undefined, open: async () => cache, delete: async (n: string) => { effaces.push(n); return true; } };
       const sw = ecrireSw({ 'index.html': '<script src="./assets/index-NEUF.js"></script>', 'assets/index-NEUF.js': 'x', 'assets/scene-A.js': 'y' });
       new Function('self', 'caches', 'Request', 'location', sw)({ addEventListener: (n: string, f: (e: unknown) => void) => { ecoute[n] = f; } }, caches, class {}, {});
       let p: Promise<unknown> = Promise.resolve();

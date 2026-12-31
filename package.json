@@ -8,11 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "verifier": "node outils/exporter.ts && .venv/bin/python outils/verifier.py"
+    "verifier": "node outils/exporter.ts && .venv/bin/python outils/verifier.py && .venv/bin/python outils/verifier_chapitres.py && .venv/bin/python outils/verifier_films.py"
   },
   "dependencies": {
-    "@fontsource-variable/cabin": "^6.0.1",
-    "@fontsource/hammersmith-one": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "chess.js": "^1.4.0",
     "preact": "^11.3.0",
     "three": "^0.188.0"
@@ -21,6 +20,7 @@
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "cm-chessboard": "^8.15.8",
+    "preact-render-to-string": "^6.8.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

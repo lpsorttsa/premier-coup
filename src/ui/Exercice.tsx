@@ -5,7 +5,7 @@ import { avancer, creer, type Seance } from '../logique/seance.ts';
 import { faux, juste, toc } from './bruit.ts';
 import { Cadre } from './Cadre.tsx';
 import { Echiquier } from './Echiquier.tsx';
-import { Icone } from './Icone.tsx';
+import { Rond } from './Icone.tsx';
 
 type Phase = 'cherche' | 'reussi' | 'rate' | 'corrige' | 'corrige-fait';
 const PAS = 850;
@@ -26,13 +26,17 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
   const [refus, setRefus] = useState(false);
   const minuterie = useRef(0);
   const bouton = useRef<HTMLButtonElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     setPhase('cherche'); setJugement(null); setVue({ fen: depart }); setRefus(false);
     return () => clearTimeout(minuterie.current);
   }, [depart, tour]);
-  // Au clavier, l'action suivante est déjà sélectionnée.
-  useEffect(() => { if (phase === 'reussi' || phase === 'rate' || phase === 'corrige-fait') bouton.current?.focus({ preventScroll: true }); }, [phase]);
+  // Au clavier : l'échiquier quand c'est à toi, sinon l'action suivante.
+  useEffect(() => {
+    const cible = phase === 'cherche' || phase === 'corrige' ? zone.current?.closest('main')?.querySelector<HTMLElement>('.echiquier') : bouton.current;
+    cible?.focus({ preventScroll: true });
+  }, [phase, tour]);
 
   const fenApres = (coups: string[]) => {
     const c = position(sit.avant);
@@ -85,20 +89,18 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
   const planFleche = jugement ? [jugement.plan.uci] : [];
 
   return (
-    <Cadre titre={titre} avance={{ fait: revenir ? faits : seance.total - seance.file.length + 1, total: seance.total }} quitter={quitter}
+    <Cadre titre={titre} avance={{ fait: revenir ? faits : seance.total - seance.file.length + 1, total: seance.total }} quitter={quitter} question={sit.contexte} repondu={phase === 'reussi' || phase === 'rate' || phase === 'corrige-fait'}
       plateau={
         <Echiquier fen={vue.fen} dernierCoup={vue.coup} bloque={phase !== 'cherche' && phase !== 'corrige'} onCoup={jouer}
           fleches={phase === 'corrige' ? planFleche : phase === 'reussi' ? (jugement!.v === 'bon' ? planFleche : vue.coup === jugement!.plan.uci ? sit.fleches : undefined) : phase === 'corrige-fait' ? sit.fleches : undefined} />
       }
       panneau={
         phase === 'cherche' ? (
-          <div class="etape" key={`c${tour}`}>
-            {seance.ratees.includes(sit.id) && <p class="rappel">Celle-là revient</p>}
-            <h2>{sit.contexte}</h2>
-            <p class="consigne">À toi de jouer, avec les Blancs.</p>
+          <div class="etape" key={`c${tour}`} ref={zone}>
+            <p class="consigne">{seance.ratees.includes(sit.id) && <strong>Celle-là revient. </strong>}À toi de jouer, avec les Blancs.</p>
           </div>
         ) : phase === 'corrige' ? (
-          <div class="etape" key={`r${tour}`}>
+          <div class="etape" key={`r${tour}`} ref={zone}>
             <h2>Le bon coup est {jugement!.plan.nom}</h2>
             <p>{refus ? 'Suis la flèche : c’est ce coup-là.' : 'Joue-le toi-même : on retient mieux avec la main.'}</p>
           </div>
@@ -110,15 +112,15 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
           </div>
         ) : (
           <div class={`etape verdict ${classe}`} key={`v${tour}`}>
-            <h2><span class="pastille"><Icone nom={jugement!.reussi ? 'coche' : jugement!.v === 'moyen' ? 'presque' : 'croix'} /></span>{jugement!.titre}</h2>
-            <p>{jugement!.texte}</p>
+            <Rond nom={jugement!.reussi ? 'coche' : jugement!.v === 'moyen' ? 'presque' : 'croix'} />
+            <div><h2>{jugement!.titre}</h2><p>{jugement!.texte}</p></div>
           </div>
         )
       }
       actions={
         phase === 'cherche' || phase === 'corrige' ? null
-          : phase === 'rate' ? <button ref={bouton} class="principal" onClick={corriger}>Voir le bon coup</button>
-            : <button ref={bouton} class="principal" onClick={suivant}>Suivant</button>
+          : phase === 'rate' ? <button ref={bouton} class="gros" onClick={corriger}>Voir le bon coup</button>
+            : <button ref={bouton} class="gros" onClick={suivant}>Suivant</button>
       }
     />
   );

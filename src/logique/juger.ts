@@ -61,7 +61,8 @@ export function juger(situation: Situation, verdicts: Verdicts, uci: string): Ju
   const verdict = verdicts[situation.id]!;
   const coup = verdict.coups[uci]!;
   const c = position(situation.avant);
-  const modele = c.moves({ verbose: true }).find((m) => m.san === situation.idee[0])!;
+  const modele = c.move(situation.idee[0]!);
+  c.undo();
   const plan = { uci: modele.lan, nom: enFrancais(modele.san) };
   const bilanAvant = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' });
   const reussi = coup.v === 'idee' || coup.v === 'bon';

@@ -19,6 +19,19 @@ function valide(x: unknown): x is Progression {
   return openings && Object.values(x.revisions).every((r) => objet(r) && [0, 1, 2].includes(r.boite as number) && estJour(r.le));
 }
 
+const noms = (x: unknown): string[] | undefined => (Array.isArray(x) && x.every((n) => typeof n === 'string') ? x : undefined);
+/** Les champs de la version 3 sont secondaires : abîmés, on les retire sans perdre le reste. */
+function nettoyer(p: Progression): Progression {
+  const openings = Object.fromEntries(Object.entries(p.openings).map(([id, { chapitres, seuls, ...e }]) => {
+    const c = noms(chapitres), s = noms(seuls);
+    return [id, { ...e, ...(c && { chapitres: c }), ...(s && { seuls: s }) }];
+  }));
+  return { ...p, openings };
+}
+
+/** Une progression venue d'ailleurs (le service en ligne) : vérifiée comme une sauvegarde, ou refusée. */
+export const accepter = (x: unknown): Progression | null => (valide(x) ? nettoyer(x) : null);
+
 /** FNV-1a réduit à 4 caractères lisibles : attrape une coupure ou une lettre changée. */
 function somme(texte: string): string {
   let h = 0x811c9dc5;
@@ -49,7 +62,7 @@ export function lireCode(texte: string): Lecture {
     try {
       const binaire = atob(corps.replaceAll('-', '+').replaceAll('_', '/'));
       const lu: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0))));
-      if (valide(lu)) return { ok: true, progression: lu };
+      if (valide(lu)) return { ok: true, progression: nettoyer(lu) };
     } catch { /* on essaie la somme précédente */ }
   }
   return { ok: false, raison: 'Il manque un bout du code. Copie-le au complet, du début à la fin, et réessaie.' };
@@ -61,7 +74,7 @@ export function charger(s: Storage): { progression: Progression; abime: boolean 
   if (texte === null) return { progression: nouvelle(), abime: false };
   try {
     const lu: unknown = JSON.parse(texte);
-    if (valide(lu)) return { progression: lu, abime: false };
+    if (valide(lu)) return { progression: nettoyer(lu), abime: false };
   } catch { /* traité comme abîmé */ }
   try { s.setItem(CLE_ABIME, texte); } catch { /* plus de place : on repart quand même */ }
   return { progression: nouvelle(), abime: true };
@@ -69,4 +82,12 @@ export function charger(s: Storage): { progression: Progression; abime: boolean 
 
 export function enregistrer(s: Storage, p: Progression): boolean {
   try { s.setItem(CLE, JSON.stringify(p)); return true; } catch { return false; }
+}
+
+/** La progression à jour avant de la changer : un autre onglet a pu avancer sans que celui-ci l'ait su. */
+export function relire(s: Storage, p: Progression): Progression {
+  try {
+    const texte = s.getItem(CLE);
+    return texte === null || texte === JSON.stringify(p) ? p : accepter(JSON.parse(texte)) ?? p;
+  } catch { return p; }
 }

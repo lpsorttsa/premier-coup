@@ -1,67 +1,71 @@
-import { useMemo } from 'preact/hooks';
-import { INFOS } from '../contenu/index.ts';
-import { OPENINGS } from '../contenu/openings.ts';
-import { STATIONS } from '../contenu/types.ts';
-import { etat, ouvertureMaitrise, pourcent } from '../logique/progression.ts';
-import { dateLisible, routeStation, type Ctx } from './contexte.ts';
-import { Echiquier } from './Echiquier.tsx';
-import { Icone } from './Icone.tsx';
-import { apercu, prochaine } from './Ligne.tsx';
+import { chapitre, EXAMENS } from '../contenu/index.ts';
+import { OPENINGS, type Opening } from '../contenu/openings.ts';
+import { CHAPITRES } from '../contenu/types.ts';
+import { faits, prochain } from '../logique/chapitres.ts';
+import { action, rang, type Action } from '../logique/suite.ts';
+import { dateLisible, routeLecon, type Ctx } from './contexte.ts';
+import { Suite } from './Fin.tsx';
+import { Cavalier, Icone } from './Icone.tsx';
+import { Menu } from './Menu.tsx';
+import { Pas } from './Pas.tsx';
+import { Photo } from './Photo.tsx';
+import { SCENE } from './photos.ts';
 import { situationsDues } from './Revision.tsx';
 
+/** Ce que dit la vedette, et où mène son bouton. */
+function vedette(o: Opening, a: Action): { titre: string; texte: string; bouton: string; route: string } {
+  switch (a.type) {
+    case 'commencer': return { titre: o.nom, texte: `${o.accroche} Ton premier opening, une petite leçon à la fois.`, bouton: 'Commencer', route: `#/${o.id}/intro` };
+    case 'lecon': { const c = chapitre(o.id, a.chapitre); return { titre: c.nom, texte: `${c.detail}.`, bouton: 'Continuer', route: routeLecon(o.id, c.id) }; }
+    case 'examen': return { titre: EXAMENS[a.station].nom, texte: `${EXAMENS[a.station].detail}.`, bouton: 'Essayer', route: `#/${o.id}/${a.station}` };
+    case 'revoir': return { titre: a.n === 1 ? 'Une position à revoir' : `${a.n} positions à revoir`, texte: 'Ce que tu as raté revient, jusqu’à ce que ce soit facile.', bouton: 'Revoir', route: '#/revoir' };
+    case 'attendre': return { titre: 'Garde la main', texte: `« Maîtrisé » ouvre le ${dateLisible(a.le)}. D’ici là, dix positions au hasard.`, bouton: 'Pratiquer', route: `#/${o.id}/pratiquer` };
+    case 'fini': return { titre: 'C’est acquis', texte: 'Tu maîtrises cet opening. Dix positions pour garder la main ?', bouton: 'Pratiquer', route: `#/${o.id}/pratiquer` };
+  }
+}
+
 export function Accueil({ ctx }: { ctx: Ctx }) {
-  const o = OPENINGS[0]!;
-  const suite = prochaine(ctx, o.id);
-  const e = ctx.p.openings[o.id];
-  const dues = situationsDues(ctx).length;
-  const fen = useMemo(() => apercu(o.id, suite), [suite]);
-  const pc = pourcent(ctx.p, o.id);
-  const attente = etat(ctx.p, o.id, 'maitrise', ctx.auj) === 'attente';
-  const debut = !e?.faites.length;
-
+  const o = OPENINGS.find((x) => x.pret)!;
+  const a = action(ctx.p, o.id, ctx.auj, situationsDues(ctx).length);
+  const v = vedette(o, a);
+  const neuf = rang(ctx.p, o.id) === 'neuf';
+  const finies = (x: Opening) => faits(ctx.p, x.id).length;
+  const cours = OPENINGS.filter((x) => x.pret && rang(ctx.p, x.id) === 'cours');
+  const sus = OPENINGS.filter((x) => x.pret && rang(ctx.p, x.id) === 'su');
+  const neufs = OPENINGS.filter((x) => !x.pret || (x !== o && rang(ctx.p, x.id) === 'neuf'));
+  const carte = (x: Opening, classe = '') => {
+    const s = x.pret && rang(ctx.p, x.id) === 'cours' ? prochain(ctx.p, x.id) : undefined;
+    return (
+      <button key={x.id} class={`carte ${classe}`} data-carte={x.id} onClick={() => ctx.aller(`#/${x.id}`)}>
+        <Photo id={x.id} />
+        <span class="nom">
+          <strong>{x.nom}</strong>
+          {classe !== 'seule' || !s ? null : <small>Prochaine leçon : {chapitre(x.id, s).nom}</small>}
+          {!x.pret || rang(ctx.p, x.id) === 'neuf' ? <small>{x.accroche}</small>
+            : rang(ctx.p, x.id) === 'su' ? <span class="sceau"><Icone nom="coche" />Maîtrisé</span>
+              : <Pas fait={finies(x)} total={CHAPITRES.length} />}
+        </span>
+      </button>
+    );
+  };
   return (
-    <main class="page accueil">
-      <header class="entete">
-        <p class="marque"><svg viewBox="4 3 32 34" aria-hidden="true"><use href="#p-wp" /></svg>Premier coup</p>
-        <button class="rond" onClick={() => ctx.aller('#/reglages')} aria-label="Sauvegarde et réglages"><Icone nom="reglages" /></button>
-      </header>
-
-      <section class="vedette">
-        <div class="annonce">
-          <h1>{o.nom}</h1>
-          <p>{debut ? o.accroche : attente ? `Dernière station le ${dateLisible(ouvertureMaitrise(e!.melangeLe!))}.` : suite ? `Prochaine station : ${INFOS[suite].nom}` : 'Ligne complétée.'}</p>
-          <button class="fil" onClick={() => ctx.aller(`#/${o.id}`)} aria-label={`Voir la ligne. ${pc} pour cent.`}>
-            {STATIONS.map((s) => <i key={s} class={etat(ctx.p, o.id, s, ctx.auj)} />)}
-            <b>{pc} %</b>
-          </button>
-          <div class="boutons">
-            <button class="principal large" onClick={() => ctx.aller(routeStation(o.id, suite ?? 'melange'))}>
-              {debut ? 'Commencer' : suite ? 'Continuer' : 'S’entraîner au mélange'}<Icone nom="suite" />
-            </button>
-            <button class="second" onClick={() => ctx.aller(`#/${o.id}`)}>Voir la ligne</button>
-          </div>
+    <main class="page accueil" tabIndex={-1}>
+      <header class="entete"><p class="marque"><Cavalier />Premier coup</p><span class="droite">{ctx.connexion && <button class="qui" onClick={() => ctx.aller('#/compte')}>{ctx.connexion.nom === null ? 'Se connecter' : <><span class="cache">Connecté : </span><span class="court">{ctx.connexion.nom}</span></>}</button>}<Menu ctx={ctx} /></span></header>
+      <section class="hero">
+        <div class="scene"><img src={SCENE} alt="" width={1280} height={800} fetchpriority="high" draggable={false} /></div>
+        <div class="texte">
+          {!neuf && <p class="de">{o.nom}</p>}
+          <h1>{v.titre}</h1>
+          <p>{v.texte}</p>
+          {!neuf && a.type !== 'fini' && <Pas fait={finies(o)} total={CHAPITRES.length} mot={finies(o) > 1 ? ' leçons' : ' leçon'} />}
+          <Suite onClick={() => ctx.aller(v.route)}>{v.bouton}</Suite>
+          {neuf && <button class="lien" onClick={() => ctx.aller(`#/${o.id}`)}>Voir les leçons</button>}
         </div>
-        <Echiquier fen={fen} nom="Position de la prochaine station" />
       </section>
-
-      {dues > 0 && (
-        <button class="revoir" onClick={() => ctx.aller('#/revoir')}>
-          <span class="nombre">{dues}</span>
-          <span><strong>À revoir aujourd’hui</strong><small>{dues === 1 ? 'Une situation ratée revient te voir.' : 'Des situations ratées reviennent te voir.'}</small></span>
-          <Icone nom="suite" />
-        </button>
-      )}
-
-      <section class="reseau">
-        <h2>Autres destinations</h2>
-        <ul>
-          {OPENINGS.slice(1).map((x) => (
-            <li key={x.id} style={{ '--c': x.couleur }}>
-              <i class="chantier" /><span><strong>{x.nom}</strong><small>{x.accroche}</small></span><em>Bientôt</em>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {([['En cours', cours], ['Maîtrisés', sus]] as const).map(([titre, liste]) => liste.length > 0 && (
+        <section key={titre}><h2>{titre}</h2><div class="grille">{liste.map((x) => carte(x, liste.length === 1 ? 'seule' : ''))}</div></section>
+      ))}
+      <section><h2>À découvrir</h2><div class="grille neufs">{neufs.map((x) => carte(x))}</div></section>
     </main>
   );
 }

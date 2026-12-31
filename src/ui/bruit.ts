@@ -1,4 +1,6 @@
-/** Petits sons de bois, fabriqués sur place. Aucun fichier à télécharger. */
+import { coup } from './coups.ts';
+
+/** Les sons de l'app, fabriqués sur place. Aucun fichier à télécharger. */
 let ctx: AudioContext | null = null;
 let ouvert = true;
 export const reglerSon = (oui: boolean): void => { ouvert = oui; };
@@ -16,8 +18,10 @@ export function contexte(): AudioContext | null {
 /** À appeler dans un geste (clic, doigt levé, touche). */
 export const debloquer = (): void => { contexte(); };
 
+/** Une page qui bouge toute seule reste muette avant le premier geste : le navigateur refuserait le son de toute façon. */
+const permis = () => (!ctx && navigator.userActivation?.hasBeenActive === false ? null : contexte());
 function note(f: number, quand: number, duree: number, force: number, type: OscillatorType = 'sine') {
-  const c = contexte();
+  const c = permis();
   if (!c) return;
   const t = c.currentTime + quand, o = c.createOscillator(), g = c.createGain();
   o.type = type;
@@ -29,6 +33,21 @@ function note(f: number, quand: number, duree: number, force: number, type: Osci
   o.start(t);
   o.stop(t + duree);
 }
-export const toc = (): void => { note(210, 0, 0.07, 0.28, 'triangle'); note(900, 0, 0.02, 0.06, 'square'); };
+/** Les coups déjà calculés : quatre variantes de chaque, pour que deux coups ne sonnent jamais pareil. */
+const prets = new Map<string, AudioBuffer>();
+let tour = 0;
+function frapper(quoi: 'pose' | 'prise') {
+  const c = permis();
+  if (!c) return;
+  const n = tour++ % 4, cle = quoi + n;
+  let b = prets.get(cle);
+  if (!b) { const d = coup(quoi, c.sampleRate, n + 1); b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); prets.set(cle, b); }
+  const s = c.createBufferSource();
+  s.buffer = b;
+  s.connect(c.destination);
+  s.start();
+}
+export const toc = (): void => frapper('pose');
+export const prise = (): void => frapper('prise');
 export const juste = (): void => { note(523, 0.05, 0.16, 0.1); note(784, 0.14, 0.26, 0.1); };
 export const faux = (): void => { note(196, 0.05, 0.22, 0.14, 'triangle'); };

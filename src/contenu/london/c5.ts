@@ -1,14 +1,4 @@
-import type { Lecon, Situation } from '../types.ts';
-
-export const lecon: Lecon = {
-  station: 'c5',
-  etapes: [
-    { avant: 'd4 d5 Bf4', coup: 'c5', titre: 'Il attaque ton centre', texte: 'Le pion c5 veut faire disparaître ton pion d4. C’est la réponse la plus directe.', fleches: ['c5d4'] },
-    { avant: 'd4 d5 Bf4 c5', coup: 'e3', titre: 'Protège avec un pion', texte: 'Joue e3 ou c3. Comme ça, si ton pion d4 est pris, un autre pion prend sa place.', fleches: ['e3d4'] },
-    { avant: 'd4 d5 Bf4 c5 e3 cxd4', coup: 'exd4', titre: 'Reprends avec ce pion-là', texte: 'Tu as joué e3 ? Reprends avec le pion e. Tu as joué c3 ? Reprends avec le pion c. Jamais avec la dame.' },
-    { avant: 'd4 d5 Bf4 Nf6 e3 e6 Nd2 c5 c3 Nc6 Bd3 c4', coup: 'Bc2', titre: 'S’il pousse, glisse', texte: 'Le pion c4 chasse ton fou. Recule d’une seule case : il vise encore h7.', fleches: ['c2h7'] },
-  ],
-};
+import type { Situation } from '../types.ts';
 
 export const situations: Situation[] = [
   {

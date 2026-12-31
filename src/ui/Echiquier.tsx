@@ -1,7 +1,7 @@
 import { Chess, type Move, type Square } from 'chess.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NOMS } from '../logique/notation.ts';
-import { associer, colonne, piecesDe, rangee, type Piece } from './pieces.ts';
+import { associer, caseEn, colonne, piecesDe, rangee, vue, type Piece } from './pieces.ts';
 import { AU_REPOS, deplacer, toucher, type Selection } from './selection.ts';
 
 interface Props {
@@ -14,13 +14,13 @@ interface Props {
   /** Rend `false` si le coup est refusé : la pièce revient et on peut rejouer. */
   onCoup?: ((uci: string) => boolean | void) | undefined;
   nom?: string;
+  /** Vu du côté des Noirs. */
+  retourne?: boolean;
 }
 
-const COLONNES = 'abcdefgh';
-const CASES = Array.from({ length: 64 }, (_, i) => COLONNES[i % 8]! + (8 - Math.floor(i / 8)));
-const lieu = (c: string) => `translate(${colonne(c) * 100}%, ${rangee(c) * 100}%)`;
 
-export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque = false, onCoup, nom = 'Échiquier' }: Props) {
+export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque = false, onCoup, nom = 'Échiquier', retourne = false }: Props) {
+  const lieu = (c: string) => { const [x, y] = vue(c, retourne); return `translate(${x * 100}%, ${y * 100}%)`; };
   const actif = !!onCoup;
   const plateau = useRef<HTMLDivElement>(null);
   const pieces = useRef<Piece[]>([]);
@@ -48,7 +48,7 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
   const caseSous = (e: PointerEvent): string | null => {
     const r = plateau.current!.getBoundingClientRect();
     const x = Math.floor(((e.clientX - r.left) / r.width) * 8), y = Math.floor(((e.clientY - r.top) / r.height) * 8);
-    return x >= 0 && x < 8 && y >= 0 && y < 8 ? COLONNES[x]! + (8 - y) : null;
+    return x >= 0 && x < 8 && y >= 0 && y < 8 ? caseEn(x, y, retourne) : null;
   };
   const appuyer = (e: PointerEvent) => {
     if (e.button !== 0 || !e.isPrimary || ferme()) return;
@@ -83,13 +83,13 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
     appliquer(s);
   };
   const clavier = (e: KeyboardEvent) => {
-    const pas = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[e.key];
+    const pas = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
     if (pas) {
       e.preventDefault();
       setCurseur((c) => {
         if (!c) return sel.choisie ?? 'e2';
-        const x = Math.min(7, Math.max(0, colonne(c) + pas[0])), y = Math.min(8, Math.max(1, Number(c[1]) + pas[1]));
-        return COLONNES[x]! + y;
+        const [x, y] = vue(c, retourne);
+        return caseEn(Math.min(7, Math.max(0, x + pas[0])), Math.min(7, Math.max(0, y + pas[1])), retourne);
       });
     } else if ((e.key === 'Enter' || e.key === ' ') && curseur) {
       e.preventDefault();
@@ -120,14 +120,14 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
       onBlur={() => setCurseur(null)}
     >
       <div class="cases" aria-hidden="true">
-        {CASES.map((c) => (
+        {Array.from({ length: 64 }, (_, i) => caseEn(i % 8, Math.floor(i / 8), retourne)).map((c, i) => (
           <div key={c} class={[
             'case', (colonne(c) + rangee(c)) % 2 ? 'foncee' : 'claire',
             joues.includes(c) && 'jouee', sel.choisie === c && 'choisie', cases.includes(c) && 'eclairee',
             curseur === c && 'curseur', glisse?.vers === c && cibles.has(c) && 'survol',
           ].filter(Boolean).join(' ')}>
-            {c[0] === 'a' && <span class="rang">{c[1]}</span>}
-            {c[1] === '1' && <span class="col">{c[0]}</span>}
+            {i % 8 === 0 && <span class="rang">{c[1]}</span>}
+            {i >= 56 && <span class="col">{c[0]}</span>}
             {cibles.has(c) && <i class={vues.some((p) => p.case === c) ? 'prise' : 'point'} />}
           </div>
         ))}
@@ -136,14 +136,15 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
         const enMain = glisse?.de === p.case;
         return (
           <svg key={p.id} class={`piece${enMain ? ' en-main' : ''}${lachee.current === p.id ? ' lachee' : ''}`} aria-hidden="true"
-            style={{ transform: enMain ? `translate(${glisse.x}%, ${glisse.y}%) scale(1.12)` : lieu(p.case) }}>
+            style={{ transform: enMain ? `translate(${glisse.x}%, ${glisse.y}%) scale(1.08)` : lieu(p.case) }}>
             <use href={`#p-${p.type}`} />
           </svg>
         );
       })}
       {fleches.length > 0 && (
         <svg class="fleches" viewBox="0 0 8 8" aria-hidden="true">
-          {fleches.map((f) => <Fleche key={f} de={f.slice(0, 2)} vers={f.slice(2, 4)} />)}
+          {/* Une flèche qui part d'une pièce d'en face est une menace : elle est rouge. */}
+          {fleches.map((f) => <Fleche key={f} menace={vues.some((p) => p.case === f.slice(0, 2) && p.type[0] === (retourne ? 'w' : 'b'))} de={vue(f.slice(0, 2), retourne)} vers={vue(f.slice(2, 4), retourne)} />)}
         </svg>
       )}
       {actif && <span class="invisible" aria-live="polite">{curseur ? dire(curseur) : ''}</span>}
@@ -151,13 +152,13 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
   );
 }
 
-function Fleche({ de, vers }: { de: string; vers: string }) {
-  const x1 = colonne(de) + 0.5, y1 = rangee(de) + 0.5, x2 = colonne(vers) + 0.5, y2 = rangee(vers) + 0.5;
+function Fleche({ de, vers, menace }: { menace: boolean; de: [number, number]; vers: [number, number] }) {
+  const [x1, y1, x2, y2] = [...de, ...vers].map((n) => n + 0.5) as [number, number, number, number];
   const l = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / l, dy = (y2 - y1) / l;
   const bx = x2 - dx * 0.42, by = y2 - dy * 0.42;
   const pointe = [[x2 - dx * 0.06, y2 - dy * 0.06], [bx - dy * 0.24, by + dx * 0.24], [bx + dy * 0.24, by - dx * 0.24]];
   return (
-    <g>
+    <g class={menace ? 'menace' : undefined}>
       <line x1={x1 + dx * 0.3} y1={y1 + dy * 0.3} x2={bx} y2={by} pathLength={1} />
       <polygon points={pointe.map((p) => p.map((n) => n.toFixed(3)).join()).join(' ')} />
     </g>

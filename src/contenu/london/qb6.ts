@@ -1,16 +1,6 @@
-import type { Lecon, Situation } from '../types.ts';
+import type { Situation } from '../types.ts';
 
 const D2 = 'd4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2 Qb6';
-
-export const lecon: Lecon = {
-  station: 'qb6',
-  etapes: [
-    { avant: 'd4 d5 Bf4 c5 e3 Nc6 c3', coup: 'Qb6', titre: 'Elle vise b2', texte: 'Ton fou est parti en f4, alors plus personne ne garde le pion b2. La dame noire l’a remarqué.', fleches: ['b6b2'], cases: ['b2'] },
-    { avant: 'd4 d5 Bf4 c5 e3 Nc6 c3 Qb6', coup: 'Qb3', titre: 'Dame contre dame', texte: 'Tu protèges b2 et tu proposes l’échange. S’ils prennent, ton pion a reprend et ta tour s’ouvre.', fleches: ['a2b3'] },
-    { avant: `${D2} Qb3 c4`, coup: 'Qc2', titre: 'S’il te chasse, recule en c2', texte: 'Le pion c4 est bien protégé : ne le prends pas. En c2, ta dame garde b2 et prépare e4.', fleches: ['c2b2'] },
-    { avant: `${D2} Qb3 c4 Qc2 Bf5`, coup: 'Qxf5', titre: 'Où est ton cavalier ?', texte: 'Ton cavalier est en d2 ? Prends le fou, il est gratuit. Il est encore en b1 ? N’y touche pas, c’est un piège.', cases: ['d2', 'f5'] },
-  ],
-};
 
 export const situations: Situation[] = [
   {

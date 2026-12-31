@@ -47,6 +47,13 @@ export const situations: Situation[] = [
     fleches: ['g6h8'],
   },
   {
+    id: 'london-attaque-11', station: 'attaque', avant: 'd4 d5 Bf4 Nf6 e3 e6 Nd2 c5 c3 Nc6 Ngf3 Bd6 Bg3 Bxg3 hxg3 O-O Bd3 b6 Ne5 Bb7 Bxh7+ Kh8', idee: ['Bd3+'],
+    contexte: 'Cette fois, le roi noir ne prend pas ton fou : il se cache en h8. Que fais-tu ?',
+    pourquoi: 'Ton fou recule, et c’est ta tour qui fait échec. Tu as gagné un pion, et l’attaque continue.',
+    erreurs: { Qh5: 'Le cavalier noir en f6 est encore là : il prend ta dame.' },
+    fleches: ['h1h8'],
+  },
+  {
     id: 'london-attaque-06', station: 'attaque', avant: E, idee: ['dxe5'],
     contexte: 'Les Noirs poussent e5. Ils menacent e4, qui attaquerait ton fou et ton cavalier.',
     pourquoi: 'Tu prends le pion et tu attaques le cavalier en f6. Les Noirs perdent une pièce.',

@@ -1,0 +1,3 @@
+import http from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import { extname, join, normalize } from 'node:path';
+const R = process.argv[2], T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.webmanifest': 'application/manifest+json' };
+http.createServer((q, r) => { let u = normalize(decodeURIComponent(q.url.split('?')[0])); if (u === '/') u = '/index.html'; const f = join(R, u); if (!existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); }).listen(5199, () => console.log('ok'));

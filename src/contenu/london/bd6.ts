@@ -1,17 +1,7 @@
-import type { Lecon, Situation } from '../types.ts';
+import type { Situation } from '../types.ts';
 
 const F3 = 'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6';
 const D2 = 'd4 d5 Bf4 Nf6 e3 e6 Nd2 Bd6 Ngf3 Bxf4';
-
-export const lecon: Lecon = {
-  station: 'bd6',
-  etapes: [
-    { avant: 'd4 d5 Bf4 Nf6 e3 e6 Nf3', coup: 'Bd6', titre: 'Il veut échanger ton bon fou', texte: 'Ton fou en f4 est ta meilleure pièce. Les Noirs aimeraient bien s’en débarrasser.', fleches: ['d6f4'] },
-    { avant: F3, coup: 'Bg3', titre: 'Recule et attends', texte: 'Laisse-les prendre. L’échange en g3 est un cadeau pour toi.' },
-    { avant: `${F3} Bg3 Bxg3`, coup: 'hxg3', titre: 'La colonne h s’ouvre', texte: 'Reprends avec le pion h. Ta tour, sans bouger, vise maintenant h7. Si le roi noir roque de ce côté, il l’aura en face.', fleches: ['h1h7'], cases: ['h7'] },
-    { avant: D2, coup: 'exf4', titre: 'S’il prend en f4', texte: 'Reprends avec le pion e. Il garde la case e5 pour ton cavalier.', cases: ['e5'], fleches: ['f4e5'] },
-  ],
-};
 
 export const situations: Situation[] = [
   {

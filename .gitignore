@@ -5,3 +5,6 @@ docs/sources/*.srt
 .venv
 .superpowers
 outils/.cache
+outils/pilote.js
+maquette/captures
+.wrangler

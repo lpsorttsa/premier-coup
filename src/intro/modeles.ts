@@ -1,77 +1,94 @@
 import {
-  BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry,
+  BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, EquirectangularReflectionMapping, FloatType, LinearFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace,
 } from 'three';
-import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/** Pièces tournées : chaque profil est une suite [rayon, hauteur] du bas vers le haut. */
-const tourner = (profil: [number, number][], segments = 40): BufferGeometry =>
-  new LatheGeometry(profil.map(([r, h]) => new Vector2(r, h)), segments);
+const ECHELLE = 14000, FEUTRE = 0.022, TOURS = 40;
+export const PIED: Record<string, number> = { p: 0.31, r: 0.37, n: 0.39, b: 0.35, q: 0.39, k: 0.4 };
 
-const pied = (r: number): [number, number][] => [[0, 0], [r, 0], [r, 0.07], [r * 0.93, 0.11], [r * 0.93, 0.14], [r * 0.72, 0.2], [r * 0.6, 0.26]];
-const unir = (...g: BufferGeometry[]) => mergeGeometries(g.map((x) => { const y = x.index ? x.toNonIndexed() : x; if (y.hasAttribute('uv')) y.deleteAttribute('uv'); return y; }))!;
-
-function cavalier(): BufferGeometry {
-  // Tête de cheval de profil, tournée vers +x, puis extrudée.
-  const s = new Shape();
-  s.moveTo(-0.24, 0.18);
-  s.bezierCurveTo(-0.34, 0.45, -0.32, 0.82, -0.08, 1.04);
-  s.lineTo(-0.06, 1.2);
-  s.lineTo(0.04, 1.08);
-  s.bezierCurveTo(0.16, 1.02, 0.24, 0.9, 0.3, 0.8);
-  s.lineTo(0.4, 0.68);
-  s.bezierCurveTo(0.43, 0.6, 0.38, 0.55, 0.32, 0.56);
-  s.lineTo(0.24, 0.6);
-  s.bezierCurveTo(0.16, 0.62, 0.12, 0.62, 0.08, 0.6);
-  s.bezierCurveTo(0.16, 0.48, 0.25, 0.36, 0.24, 0.18);
-  s.closePath();
-  const tete = new ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.045, bevelSegments: 4, curveSegments: 14 });
-  tete.translate(0, 0, -0.08);
-  tete.rotateY(Math.PI / 2);
-  // Lisse les courbes de l'encolure, garde les vraies arêtes.
-  tete.deleteAttribute('uv');
-  tete.deleteAttribute('normal');
-  const lisse = toCreasedNormals(mergeVertices(tete, 1e-3), 0.7);
-  return unir(tourner([...pied(0.36), [0.26, 0.28], [0, 0.28]]), lisse);
+/** Lit `pieces.bin` (cuit par outils/pieces/) et ajoute le feutre sous chaque pied. L'attribut `ombre` : 1 = en pleine lumière. */
+export function lirePieces(b: ArrayBuffer): Record<string, BufferGeometry> {
+  const tete = new Uint32Array(b, 0, 1)[0]!, table = new Uint32Array(b, 4, tete * 3), r: Record<string, BufferGeometry> = {};
+  let o = 4 + tete * 12;
+  for (let i = 0; i < tete; i++) {
+    const nom = String.fromCharCode(table[i * 3]!), s = table[i * 3 + 1]!, n = table[i * 3 + 2]!;
+    const p = new Int16Array(b, o, s * 4); o += s * 8;
+    const v = new Int8Array(b, o, s * 4); o += s * 4;
+    const idx = new Uint16Array(b, o, n); o += n * 2 + (n % 2) * 2;
+    const S = s + TOURS * 2, pos = new Float32Array(S * 3), nor = new Float32Array(S * 3), omb = new Float32Array(S), I = new Uint16Array(n + TOURS * 6), R = PIED[nom]!;
+    for (let k = 0; k < s; k++) {
+      for (let a = 0; a < 3; a++) { pos[k * 3 + a] = p[k * 4 + a]! / ECHELLE + (a === 1 ? FEUTRE : 0); nor[k * 3 + a] = v[k * 4 + a]! / 127; }
+      omb[k] = v[k * 4 + 3]! / 127;
+    }
+    I.set(idx);
+    for (let k = 0; k < TOURS; k++) {
+      const a = (k / TOURS) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), h = s + k * 2, h2 = s + ((k + 1) % TOURS) * 2;
+      for (const e of [0, 1]) { pos.set([c * R, e ? FEUTRE - 1e-4 : 0, d * R], (h + e) * 3); nor.set([c, 0, d], (h + e) * 3); omb[h + e] = 0.6; }
+      I.set([h, h + 1, h2, h2, h + 1, h2 + 1], n + k * 6);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(pos, 3));
+    g.setAttribute('normal', new BufferAttribute(nor, 3));
+    g.setAttribute('ombre', new BufferAttribute(omb, 1));
+    g.setIndex(new BufferAttribute(I, 1));
+    r[nom] = g;
+  }
+  return r;
 }
 
-export function geometries(): Record<string, BufferGeometry> {
-  const creneaux = Array.from({ length: 6 }, (_, i) => {
-    const b = new BoxGeometry(0.13, 0.13, 0.09);
-    b.translate(0, 0.98, 0.215);
-    b.rotateY((i * Math.PI) / 3);
-    return b;
-  });
-  const perles = Array.from({ length: 8 }, (_, i) => {
-    const b = new SphereGeometry(0.05, 12, 10);
-    b.translate(0, 1.5, 0.2);
-    b.rotateY((i * Math.PI) / 4);
-    return b;
-  });
-  const boule = (r: number, h: number) => { const g = new SphereGeometry(r, 28, 20); g.translate(0, h, 0); return g; };
-  const barre = (l: number, H: number, h: number) => { const g = new BoxGeometry(l, H, 0.07); g.translate(0, h, 0); return g; };
-  return {
-    p: unir(tourner([...pied(0.3), [0.13, 0.36], [0.1, 0.52], [0.19, 0.56], [0.19, 0.6], [0.08, 0.63], [0, 0.63]]), boule(0.17, 0.76)),
-    r: unir(tourner([...pied(0.36), [0.22, 0.34], [0.19, 0.68], [0.27, 0.76], [0.28, 0.93], [0.17, 0.93], [0.17, 0.86], [0, 0.86]]), ...creneaux),
-    n: cavalier(),
-    b: unir(tourner([...pied(0.34), [0.16, 0.4], [0.11, 0.76], [0.22, 0.81], [0.22, 0.85], [0.1, 0.9], [0.17, 1], [0.185, 1.1], [0.13, 1.26], [0.04, 1.36], [0, 1.37]]), boule(0.055, 1.4)),
-    q: unir(tourner([...pied(0.38), [0.19, 0.44], [0.12, 0.98], [0.25, 1.05], [0.25, 1.1], [0.13, 1.16], [0.17, 1.32], [0.24, 1.5], [0.17, 1.5], [0.1, 1.54], [0, 1.58]]), ...perles, boule(0.07, 1.62)),
-    k: unir(tourner([...pied(0.39), [0.2, 0.46], [0.13, 1.06], [0.27, 1.14], [0.27, 1.19], [0.14, 1.25], [0.18, 1.42], [0.24, 1.6], [0.12, 1.68], [0, 1.7]]), barre(0.07, 0.3, 1.83), barre(0.22, 0.07, 1.86)),
-  };
-}
+export const toile = (l: number, h: number, dessin: (x: CanvasRenderingContext2D) => void): CanvasTexture => {
+  const c = document.createElement('canvas');
+  c.width = l; c.height = h;
+  dessin(c.getContext('2d')!);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+/** Une suite de nombres toujours pareille : le film est le même à chaque fois. */
+export const des = (graine: number) => { let s = graine; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 
-/** Lampadaire à lanterne, pied au sol. */
-export function lampadaire(): { metal: BufferGeometry; verre: BufferGeometry } {
-  const croix = new CylinderGeometry(0.035, 0.035, 0.9, 10);
-  croix.rotateZ(Math.PI / 2);
-  croix.translate(0, 4.4, 0);
-  const chapeau = new CylinderGeometry(0.06, 0.42, 0.32, 6);
-  chapeau.translate(0, 5.72, 0);
-  const anneau = new TorusGeometry(0.24, 0.03, 8, 6);
-  anneau.rotateX(Math.PI / 2);
-  anneau.translate(0, 4.82, 0);
-  const pointe = new SphereGeometry(0.07, 12, 10);
-  pointe.translate(0, 5.93, 0);
-  const verre = new CylinderGeometry(0.34, 0.2, 0.74, 6);
-  verre.translate(0, 5.19, 0);
-  return { metal: unir(tourner([[0, 0], [0.4, 0], [0.4, 0.2], [0.24, 0.32], [0.2, 0.9], [0.13, 1], [0.08, 1.2], [0.065, 4.6], [0.15, 4.7], [0.18, 4.8], [0, 4.82]], 20), croix, chapeau, anneau, pointe), verre };
+/** Le plateau : érable et noyer, le même bois que sur les photos. */
+export const plateau = (): CanvasTexture => toile(1536, 1536, (x) => {
+  const L = 192, al = des(7);
+  for (let i = 0; i < 64; i++) {
+    const cx = (i % 8) * L, cy = (i >> 3) * L, fonce = ((i % 8) + (i >> 3)) % 2;
+    x.save();
+    x.beginPath(); x.rect(cx, cy, L, L); x.clip();
+    const nuance = al() * 10 - 5;
+    x.fillStyle = fonce ? `hsl(${21 + nuance / 4} 40% ${24 + nuance / 3}%)` : `hsl(${38 + nuance / 4} 45% ${73 + nuance / 2}%)`;
+    x.fillRect(cx, cy, L, L);
+    x.strokeStyle = fonce ? '#33190d' : '#a98650';
+    for (let k = 0; k < 46; k++) {
+      const u = cx + al() * L, d = al() * 14 - 7;
+      x.globalAlpha = 0.05 + al() * 0.16; x.lineWidth = 0.6 + al() * 3.4;
+      x.beginPath(); x.moveTo(u, cy); x.bezierCurveTo(u + d, cy + L * 0.33, u - d, cy + L * 0.66, u + d / 2, cy + L); x.stroke();
+    }
+    x.globalAlpha = 0.5; x.strokeStyle = '#1a0d07'; x.lineWidth = 2; x.strokeRect(cx, cy, L, L);
+    x.restore();
+  }
+});
+
+/** Ce que les pièces reflètent : un grand diffuseur, deux bandes étroites, un plafond pâle. */
+export function studio(): DataTexture {
+  const W = 256, H = 128, a = new Float32Array(W * H * 4);
+  const s = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+  // [azimut, hauteur, demi-largeur, demi-hauteur, force, couleur]
+  const lampes: [number, number, number, number, number, [number, number, number]][] = [
+    [-120, 40, 26, 22, 7, [1, 0.8, 0.58]], [28, 26, 7, 32, 8, [0.6, 0.78, 1]], [100, 24, 7, 28, 6, [0.62, 0.8, 1]], [-20, 74, 50, 10, 0.9, [0.8, 0.88, 1]],
+  ];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const az = ((x + 0.5) / W) * 360 - 180, el = 90 - ((y + 0.5) / H) * 180, f = 0.09 * (0.5 + 0.5 * Math.sin((Math.max(0, el) * Math.PI) / 180));
+    const v = [f * 0.7, f * 0.85, f * 1.25];
+    for (const [A, E, l, h, force, c] of lampes) {
+      const k = force * s((l - Math.abs(((az - A + 540) % 360) - 180)) / 7) * s((h - Math.abs(el - E)) / 7);
+      for (let i = 0; i < 3; i++) v[i]! += k * c[i]!;
+    }
+    a.set([v[0]!, v[1]!, v[2]!, 1], ((H - 1 - y) * W + x) * 4);
+  }
+  const t = new DataTexture(a, W, H, RGBAFormat, FloatType);
+  t.mapping = EquirectangularReflectionMapping;
+  t.minFilter = t.magFilter = LinearFilter;
+  t.wrapS = RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
 }

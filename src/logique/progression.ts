@@ -8,6 +8,10 @@ export interface EtatOpening {
   /** Étape de leçon où reprendre. */
   etapes?: Partial<Record<Station, number>>;
   melangeLe?: string;
+  /** Leçons finies (version 3). La version 1 ignore ces deux champs et les garde. */
+  chapitres?: string[];
+  /** Leçons refaites sans les flèches. */
+  seuls?: string[];
 }
 export interface Progression {
   v: 1;
@@ -21,8 +25,8 @@ const POIDS: Record<Station, number> = { intro: 5, bases: 15, c5: 10, qb6: 10, b
 
 export const nouvelle = (): Progression => ({ v: 1, openings: {}, revisions: {}, son: true });
 
-const lire = (p: Progression, opening: string): EtatOpening => p.openings[opening] ?? { faites: [], reussies: [] };
-const ecrire = (p: Progression, opening: string, e: EtatOpening): Progression => ({ ...p, openings: { ...p.openings, [opening]: e } });
+export const lire = (p: Progression, opening: string): EtatOpening => p.openings[opening] ?? { faites: [], reussies: [] };
+export const ecrire = (p: Progression, opening: string, e: EtatOpening): Progression => ({ ...p, openings: { ...p.openings, [opening]: e } });
 
 export type EtatStation = 'faite' | 'ouverte' | 'fermee' | 'attente';
 
@@ -58,11 +62,6 @@ export const pourcent = (p: Progression, opening: string): number =>
 export function reussir(p: Progression, opening: string, id: string): Progression {
   const e = lire(p, opening);
   return e.reussies.includes(id) ? p : ecrire(p, opening, { ...e, reussies: [...e.reussies, id] });
-}
-
-export function marquerEtape(p: Progression, opening: string, station: Station, n: number): Progression {
-  const e = lire(p, opening);
-  return ecrire(p, opening, { ...e, etapes: { ...e.etapes, [station]: n } });
 }
 
 /** L'horloge a pu reculer : un mélange « réussi dans le futur » compte à partir d'aujourd'hui. */

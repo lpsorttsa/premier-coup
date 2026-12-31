@@ -7,5 +7,5 @@
     "jsx": "react-jsx", "jsxImportSource": "preact",
     "allowImportingTsExtensions": true, "noEmit": true, "resolveJsonModule": true, "skipLibCheck": true, "erasableSyntaxOnly": true
   },
-  "include": ["src", "tests", "outils", "*.ts"]
+  "include": ["src", "service", "tests", "outils", "*.ts"]
 }

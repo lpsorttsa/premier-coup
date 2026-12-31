@@ -1,0 +1,101 @@
+import musique from './vienna.m4a?url';
+import type { Partition } from '../partition.ts';
+
+/**
+ * Le film de la Vienna. Une valse viennoise : 180 à la minute, trois temps, donc une mesure = 1 s. Un temps = 0,333 s.
+ * L'idée : le cavalier c3 garde e4, donc le pion f peut partir. La colonne f s'ouvre, la tour et la dame y arrivent, et tout finit en f7.
+ */
+export const VIENNA: Partition = {
+  duree: 42,
+  tempo: 180,
+  final: 39,
+  lieu: { texte: 'VIENNA', t: 3.5, fin: 5.5 },
+  titre: 'Vienna Game',
+  accroche: 'Le pion f part, la colonne f s’ouvre.',
+  camp: 'w',
+  decor: 'vienne',
+  aube: 0.3,
+  musique,
+  ambiance: { fond: 0x110e28, cle: 0xffdcae, contre: 0x9d9ff2, ville: 0xffc45e },
+  coups: [
+    { t: 6, san: 'e4', d: 0.6, impact: true }, { t: 7, san: 'e5', d: 0.5 }, { t: 8, san: 'Nc3', d: 0.8, impact: true }, { t: 10, san: 'Nf6', d: 0.6 },
+    { t: 15, san: 'f4', d: 0.9, impact: true }, { t: 17, san: 'exf4', d: 0.5 },
+    { t: 19.333, san: 'e5', d: 0.3 }, { t: 19.667, san: 'Ng8', d: 0.3 }, { t: 20, san: 'Nf3', d: 0.3 }, { t: 20.333, san: 'g5', d: 0.3 }, { t: 20.667, san: 'Bc4', d: 0.3 }, { t: 21, san: 'g4', d: 0.3 },
+    { t: 22, san: 'O-O', d: 0.6, impact: true }, { t: 25, san: 'gxf3', d: 0.4 }, { t: 26, san: 'Qxf3', d: 0.6, impact: true },
+    { t: 29, san: 'Bc5+', d: 0.35 }, { t: 29.333, san: 'd4', d: 0.3 }, { t: 29.667, san: 'Bxd4+', d: 0.3 }, { t: 30, san: 'Kh1', d: 0.3 }, { t: 30.333, san: 'Bxc3', d: 0.3 },
+    { t: 31, san: 'Bxf4', d: 0.5, impact: true }, { t: 31.333, san: 'd6', d: 0.3 },
+    { t: 32, san: 'Bxf7+', d: 0.5, impact: true }, { t: 33, san: 'Kxf7', d: 0.5 }, { t: 35, san: 'Bg5+', d: 0.6, impact: true }, { t: 36.333, san: 'Kg7', d: 0.4 },
+    { t: 37, san: 'Qf7#', d: 0.5, impact: true },
+  ],
+  chute: { t: 38.3, d: 1.05, case: 'g7', vers: 1 },
+  textes: [
+    { t: 1, fin: 3.4, texte: 'Avec les Blancs, regarde bien la colonne *f*.' },
+    { t: 6, fin: 7.8, texte: 'Tu joues e4, il répond e5.' },
+    { t: 8.1, fin: 9.8, texte: 'Ton cavalier garde e4.' },
+    { t: 10.1, fin: 12, texte: 'Il attaque e4 ? Ton cavalier la garde.' },
+    { t: 12.1, fin: 14.2, texte: 'Alors ton pion *f* est libre de partir.' },
+    { t: 15.1, fin: 16.8, texte: 'Tu l’offres, en f4.' },
+    { t: 17.1, fin: 19.1, texte: 'S’il le prend, la colonne *f* s’ouvre.' },
+    { t: 22.1, fin: 24.4, texte: 'Tu roques : ta tour arrive sur la colonne *f*.' },
+    { t: 24.5, fin: 26, texte: 'Tu laisses ton cavalier…' },
+    { t: 26.2, fin: 28.6, texte: 'Dame et tour, ensemble sur la colonne *f*.' },
+    { t: 29.2, fin: 31, texte: 'Il mange. Toi, tu attaques.' },
+    { t: 32.2, fin: 34.6, texte: 'Ton fou attire le roi sur la colonne *f*.' },
+    { t: 35.1, fin: 36.9, texte: 'La colonne *f* est ouverte : échec !' },
+    { t: 37.9, fin: 38.95, texte: 'Mat.', grand: true },
+  ],
+  rayons: [
+    { t: 8.2, fin: 9.8, de: 'c3', a: 'e4' },
+    { t: 10.1, fin: 12, de: 'f6', a: 'e4' }, { t: 10.6, fin: 12, de: 'c3', a: 'e4' },
+    { t: 12.2, fin: 14.3, de: 'f2', a: 'f4', avance: true },
+    { t: 22.3, fin: 24.4, de: 'f1', a: 'f3' },
+    { t: 26.2, fin: 28.6, de: 'f1', a: 'f3' }, { t: 26.7, fin: 28.6, de: 'f3', a: 'f4' },
+    { t: 35.05, fin: 36.3, de: 'f3', a: 'f7' }, { t: 35.05, fin: 36.3, de: 'f1', a: 'f3' },
+    { t: 37.2, fin: 38.9, de: 'f1', a: 'f7' },
+  ],
+  lumieres: [
+    { t: 8.1, fin: 9.9, cases: [], nuit: 0.68 },
+    { t: 10.1, fin: 12, cases: [], nuit: 0.68 },
+    { t: 12.05, fin: 14.4, cases: [], nuit: 0.72 },
+    { t: 17.1, fin: 19, cases: ['f2', 'f3'], nuit: 0.68 },
+    { t: 22.2, fin: 24.5, cases: [], nuit: 0.7 },
+    { t: 26.1, fin: 28.7, cases: [], nuit: 0.7 },
+    { t: 33, fin: 34.8, cases: ['f7'], nuit: 0.6 },
+    { t: 35, fin: 36.4, cases: [], nuit: 0.7 },
+    { t: 37.1, fin: 38.9, cases: ['g7'], nuit: 0.6 },
+  ],
+  ralentis: [{ t: 14.1, fin: 14.9, vitesse: 0.4 }, { t: 32, fin: 32.7, vitesse: 0.45 }, { t: 34.2, fin: 34.95, vitesse: 0.35 }, { t: 37, fin: 38.2, vitesse: 0.5 }],
+  plans: [
+    // Le noir : le cavalier, le pion f, puis le pion f7 devant le roi noir.
+    { t: 0, de: [-4.4, 1.5, 6.1], a: [-4.1, 1.45, 5.9], vise: { case: 'b1', h: 1.1 }, focale: 17, flou: 1.6 },
+    { t: 1.333, de: [2.9, 0.95, 0.1], a: [2.6, 0.9, 0], vise: { case: 'f2', h: 0.65 }, focale: 20, flou: 1.6 },
+    { t: 2.5, de: [3.3, 1.35, -0.1], a: [3, 1.3, -0.25], vise: { case: 'f7', h: 0.75 }, focale: 24, flou: 1.5 },
+    { t: 3.5, de: [-0.9, 1.6, 10], a: [0.1, 2, 9], vise: [0, 3.3, -4], net: { case: 'd1', h: 1 }, netA: [0, 2, -5.6], focale: 38, flou: 0.8, allure: 'freine' },
+    // e4, e5, le cavalier garde e4.
+    { t: 5.5, de: [-3.08, 2.11, 2.58], a: [-2.64, 1.88, 2.13], vise: [0.5, 0.45, 0], focale: 38, flou: 0.8 },
+    { t: 7.333, de: [-5.78, 2.88, 1.32], a: [-5.42, 2.29, 1.05], vise: { piece: 'b1', h: 0.8 }, focale: 38, flou: 0.9, allure: 'freine' },
+    { t: 8.333, de: [-3, 5, 4], a: [-2.3, 4.8, 3.6], vise: [-0.5, 0.1, 1], net: { case: 'e4', h: 0.3 }, focale: 34, flou: 0.4, allure: 'doux' },
+    { t: 9.5, de: [5.1, 2.95, -0.08], a: [4.86, 2.11, -0.6], vise: { piece: 'g8', h: 0.8 }, focale: 42, flou: 0.9, allure: 'freine' },
+    { t: 10.333, de: [4, 5.4, 2.6], a: [3.2, 5.4, 2.4], vise: [0.1, 0.1, 0.1], net: { case: 'e4', h: 0.3 }, focale: 46, flou: 0.4, allure: 'doux' },
+    // Le pion f est libre, il part, la colonne s'ouvre.
+    { t: 12, de: [4.9, 3, 0.4], a: [4.4, 2.6, 0.1], vise: [1.5, 0.2, 1.35], focale: 42, flou: 0.6, allure: 'doux' },
+    { t: 14.333, de: [3.74, 2.43, -1.37], a: [3.29, 1.44, -0.84], vise: { piece: 'f2', h: 0.6 }, focale: 36, flou: 1 },
+    { t: 15.333, de: [4.4, 3.1, 1.9], a: [4.1, 2.9, 1.5], vise: [1.2, 0.4, 0], focale: 38, flou: 0.6 },
+    { t: 17, de: [1.9, 6.4, 5.2], a: [1.6, 5.6, 4.6], vise: [1.5, 0, 0.9], focale: 38, flou: 0.3, allure: 'doux' },
+    // Vite : tout le monde sort.
+    { t: 19, de: [-4.8, 3.4, 2.8], a: [-4.4, 3.2, 2.4], vise: [0.6, 0.4, 0], focale: 42, flou: 0.5 },
+    { t: 20.5, de: [5.8, 2.6, 0.2], a: [5.4, 2.4, 0.6], vise: [1.2, 0.5, 0.6], focale: 42, flou: 0.6 },
+    { t: 21.5, de: [3.6, 3, 7], a: [3.3, 2.9, 6.6], vise: [1.9, 0.5, 3], focale: 38, flou: 0.7, allure: 'freine' },
+    { t: 22.333, de: [-0.4, 5.4, 6], a: [0.2, 5.2, 5.8], vise: [1.4, 0.1, 1.6], net: { case: 'f2' }, focale: 38, flou: 0.4, allure: 'doux' },
+    { t: 24.5, de: [4.97, 2.06, 0.49], a: [4.64, 1.92, 0.72], vise: { case: 'f3', h: 0.7 }, focale: 38, flou: 0.8 },
+    { t: 25.5, de: [-0.2, 3, 5.7], a: [0, 2.8, 5.4], vise: [1, 0.5, 2], focale: 42, flou: 0.8 },
+    { t: 26.333, de: [-2, 4.9, 3.2], a: [-1.2, 4.9, 3.8], vise: [1.5, 0.1, 1.8], net: { case: 'f2' }, focale: 42, flou: 0.4, allure: 'doux' },
+    // Il mange, puis l'attaque.
+    { t: 28.667, de: [3.9, 5.8, 5], a: [3.5, 5.6, 4.6], vise: [0.2, 0.2, 0.8], focale: 42, flou: 0.6 },
+    { t: 30.5, de: [5.2, 2.17, -0.73], a: [4.86, 2.02, -0.51], vise: { case: 'f4', h: 0.7 }, focale: 40, flou: 0.8 },
+    { t: 31.5, de: [5.2, 2.68, 0.86], a: [4.1, 2.5, 0], vise: { case: 'f7', h: 0.8 }, focale: 38, flou: 0.8 },
+    { t: 34, de: [3.2, 5, 5.4], a: [2.3, 5.4, 4.4], vise: [1.5, 0.3, -0.7], focale: 44, flou: 0.3, allure: 'doux' },
+    { t: 36.167, de: [0.54, 2.65, 2.2], a: [0.66, 2.48, 1.76], vise: [2, 0.8, -2.5], focale: 38, flou: 0.6, allure: 'freine' },
+    { t: 38.333, de: [2.6, 4.4, 5.6], a: [-0.8, 3.6, 10.6], vise: [1.7, 0.5, -1.5], viseA: [-1.4, 4.6, -8], net: { case: 'g7', h: 0.3 }, focale: 44, flou: 0.6, allure: 'doux' },
+  ],
+};

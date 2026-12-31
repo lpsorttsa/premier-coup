@@ -1,14 +1,4 @@
-import type { Lecon, Situation } from '../types.ts';
-
-export const lecon: Lecon = {
-  station: 'bf5',
-  etapes: [
-    { avant: 'd4 d5 Bf4 Nf6 e3', coup: 'Bf5', titre: 'Il copie ton idée', texte: 'Son fou sort aussi. Mais en partant, il laisse le pion b7 sans protection.', cases: ['b7'] },
-    { avant: 'd4 d5 Bf4 Nf6 e3 Bf5', coup: 'c4', titre: 'Oublie la pyramide', texte: 'Cette fois, le pion c avance de deux cases. Il attaque d5 et ouvre la route à ta dame.', fleches: ['c4d5', 'd1b3'] },
-    { avant: 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6', coup: 'Qb3', titre: 'La dame vise b7', texte: 'Voilà le point faible. Les Noirs doivent maintenant défendre au lieu d’attaquer.', fleches: ['b3b7'], cases: ['b7'] },
-    { avant: 'd4 d5 Bf4 Bf5 c4 e6', coup: 'Nc3', titre: 'S’il joue e6 très vite', texte: 'Le cavalier noir n’est pas encore en f6 ? Sors d’abord ton cavalier. La dame ira en b3 après.' },
-  ],
-};
+import type { Situation } from '../types.ts';
 
 export const situations: Situation[] = [
   {
@@ -65,9 +55,8 @@ export const situations: Situation[] = [
   {
     id: 'london-bf5-07', station: 'bf5', avant: 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Qb3 Bd6 Bxd6 Qxd6', idee: ['Qxb7'],
     contexte: 'La dame noire a repris en d6. Regarde bien b7.',
-    pourquoi: 'Un pion gratuit, et ta dame attaque la tour en a8.',
+    pourquoi: 'Un pion gratuit. Mais laisse la tour a8 : ta dame y serait enfermée.',
     erreurs: { Nc3: 'Le pion b7 était gratuit : plus aucune pièce noire ne le gardait.' },
-    fleches: ['b7a8'],
   },
   {
     id: 'london-bf5-08', station: 'bf5', avant: 'd4 d5 Bf4 Bf5 c4 e6', idee: ['Nc3', 'e3'],
@@ -92,5 +81,13 @@ export const situations: Situation[] = [
     pourquoi: 'Ta dame attaque la tour en a8 et le fou en f5 en même temps. Ils ne peuvent pas sauver les deux.',
     erreurs: { a4: 'Bonne idée d’habitude, mais ici Df3 gagne une pièce tout de suite.' },
     fleches: ['f3a8', 'f3f5'],
+  },
+  {
+    id: 'london-bf5-11', station: 'bf5', avant: 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Qb3 Nc6', idee: ['a3', 'Nc3'],
+    contexte: 'Attention, piège. Le cavalier noir sort en c6 et laisse b7. Le pion est-il gratuit ?',
+    pourquoi: 'Non : si tu prends b7, ce cavalier saute en b4 et vise c2. Le pion a3 l’en empêche.',
+    aussi: { Nc3: 'Non : si tu prends b7, le cavalier noir saute en b4. Toi, tu sors une pièce de plus.' },
+    erreurs: { Qxb7: 'Le cavalier noir saute en b4 et menace c2. Ta dame est loin, et ton roi est tout seul.' },
+    fleches: ['a3b4'],
   },
 ];

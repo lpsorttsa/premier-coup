@@ -1,17 +1,7 @@
-import type { Lecon, Situation } from '../types.ts';
+import type { Situation } from '../types.ts';
 
 const D5 = 'd4 Nf6 Bf4 g6 Nc3 d5';
 const E4 = 'd4 Nf6 Bf4 g6 Nc3 Bg7';
-
-export const lecon: Lecon = {
-  station: 'g6',
-  etapes: [
-    { avant: 'd4 Nf6 Bf4', coup: 'g6', titre: 'Il cache son fou', texte: 'Le fou noir ira en g7, bien à l’abri devant son roi. La pyramide ne lui ferait pas peur.', cases: ['g7'] },
-    { avant: 'd4 Nf6 Bf4 g6', coup: 'Nc3', titre: 'Change de plan', texte: 'Cette fois, ton cavalier va en c3. Il prépare le pion en e4.', fleches: ['c3e4'] },
-    { avant: E4, coup: 'e4', titre: 'Prends tout le centre', texte: 'Les Noirs n’ont pas joué d5 ? Avance en e4. Tu as deux pions au milieu, ils n’en ont aucun.', cases: ['d4', 'e4'] },
-    { avant: `${E4} e4 d6 Qd2 O-O`, coup: 'O-O-O', titre: 'Dame, roque, attaque', texte: 'Dame en d2, grand roque, puis Fh6 pour échanger le gardien du roi. Le pion h suit.', fleches: ['d2h6', 'h2h4'] },
-  ],
-};
 
 export const situations: Situation[] = [
   {

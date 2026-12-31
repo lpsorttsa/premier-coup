@@ -1,23 +1,31 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { Icone } from './Icone.tsx';
+import { Pas } from './Pas.tsx';
 
-/** Écran de jeu : barre du haut, échiquier, panneau de texte avec l'action principale en bas. */
-export function Cadre({ titre, avance, quitter, plateau, panneau, actions }: {
+/** Écran de jeu : la question au-dessus de l'échiquier, la réponse dessous, l'action principale toujours visible en bas. */
+export function Cadre({ titre, avance, quitter, question, repondu, plateau, panneau, actions }: {
   titre: string;
   avance: { fait: number; total: number };
   quitter: () => void;
+  question: string;
+  /** Le texte sous l'échiquier vient de changer et compte : sur un petit téléphone, on descend pour le montrer au complet. */
+  repondu: boolean;
   plateau: ComponentChildren;
   panneau: ComponentChildren;
   actions: ComponentChildren;
 }) {
+  useEffect(() => {
+    const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: repondu ? document.documentElement.scrollHeight : 0, behavior: calme ? 'auto' : 'smooth' });
+  }, [repondu, question]);
   return (
-    <main class="jeu">
+    <main class="jeu" tabIndex={-1}>
       <header class="barre">
-        <button class="rond" onClick={quitter} aria-label="Quitter et revenir à la ligne"><Icone nom="croix" /></button>
-        <h1>{titre}</h1>
-        <span class="compte" aria-label={`${avance.fait} sur ${avance.total}`}>{avance.fait}/{avance.total}</span>
-        <div class="rail" aria-hidden="true"><i style={{ transform: `scaleX(${avance.total ? avance.fait / avance.total : 0})` }} /></div>
+        <button class="rond" onClick={quitter} aria-label="Quitter"><Icone nom="croix" /></button>
+        <Pas fait={avance.fait} total={avance.total}>{titre}</Pas>
       </header>
+      <h1 class="question" aria-live="polite">{question}</h1>
       <div class="plateau">{plateau}</div>
       <section class="panneau">
         <div class="propos" aria-live="polite">{panneau}</div>

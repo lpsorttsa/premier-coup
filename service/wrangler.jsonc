@@ -1,0 +1,16 @@
+{
+  // Le service de « Premier coup » chez Cloudflare, plan gratuit. Mise en ligne : voir service/LISEZMOI.md.
+  "name": "premier-coup",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "vars": { "ORIGINES": "https://lpsorttsa.github.io" },
+  "d1_databases": [{ "binding": "DB", "database_name": "premier-coup", "database_id": "45199774-bd89-4c3a-a22a-ad5441917f53" }],
+  "ratelimits": [
+    { "name": "PAR_IP", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "PAR_NOM", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ]
+}
