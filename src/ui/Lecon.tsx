@@ -9,16 +9,16 @@ import { Echiquier } from './Echiquier.tsx';
 import { Rond } from './Icone.tsx';
 
 type Phase = 'but' | 'jeu' | 'epilogue' | 'fin';
-/** Le temps de voir ce que ton coup change, avant que les Noirs répondent. */
+/** Le temps de voir ce que ton coup change, avant la réponse. */
 const REGARDER = 1100, DEPART = 700, PAS = 1000;
 
-/** Une leçon : le but, puis chaque coup blanc joué par l'élève. `seul` : la même chose de mémoire, sans flèche ni phrase. */
+/** Une leçon : le but, puis chaque coup joué par l'élève, de son côté de l'échiquier. `seul` : la même chose de mémoire, sans flèche ni phrase. */
 export function Lecon({ chapitre: ch, seul = false, onFini, quitter, bilan, actions }: {
   chapitre: Chapitre; seul?: boolean; onFini: () => void; quitter: () => void;
   /** Sous la phrase à retenir. */
   bilan: ComponentChildren; actions: ComponentChildren;
 }) {
-  const { depart, plis } = useMemo(() => trame(ch), [ch]);
+  const { depart, plis, camp } = useMemo(() => trame(ch), [ch]);
   const apres = useMemo(() => (seul ? undefined : trameEpilogue(ch)), [ch, seul]);
   const [phase, setPhase] = useState<Phase>(seul ? 'jeu' : 'but');
   const [n, setN] = useState(0); // demi-coups joués dans la leçon
@@ -30,7 +30,7 @@ export function Lecon({ chapitre: ch, seul = false, onFini, quitter, bilan, acti
   const cherche = seul || !!ch.sansFleche;
   const pli = plis[n], joue = plis[n - 1];
   const aToi = phase === 'jeu' && !!pli?.coup;
-  const numero = plis.slice(0, n + 1).filter((p) => p.coup).length; // le coup blanc en cours, ou le dernier joué
+  const numero = plis.slice(0, n + 1).filter((p) => p.coup).length; // ton coup en cours, ou le dernier joué
   const faits = plis.slice(0, n).filter((p) => p.coup).length;
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function Lecon({ chapitre: ch, seul = false, onFini, quitter, bilan, acti
   const fleche = aToi && (!cherche || aide || refus > 1);
   const position = vueApres ? { fen: apres.plis[k - 1]?.fen ?? apres.depart, uci: apres.plis[k - 1]?.uci }
     : vueBut ? { fen: plis.at(-1)!.fen, uci: undefined } : { fen: joue?.fen ?? depart, uci: joue?.uci };
-  const noir = aToi && joue && !joue.coup ? `Il joue ${enFrancais(joue.san)}. ` : '';
+  const reponse = aToi && joue && !joue.coup ? `Il joue ${enFrancais(joue.san)}. ` : '';
   const montre = vueBut || phase === 'fin' ? ch.but : finApres ? ch.epilogue : phase === 'jeu' && !seul ? joue?.coup : undefined;
   const cases = aToi ? (cherche && refus === 1 ? [pli!.uci.slice(0, 2)] : undefined) : montre?.cases;
 
@@ -82,7 +82,7 @@ export function Lecon({ chapitre: ch, seul = false, onFini, quitter, bilan, acti
     <Cadre titre={ch.nom} avance={{ fait: phase === 'fin' ? ch.coups.length : faits, total: ch.coups.length }} quitter={quitter}
       question={phase === 'jeu' && !seul && !aToi && joue?.coup ? joue.coup.dit : question} repondu={phase === 'fin' || phase === 'epilogue'}
       plateau={
-        <Echiquier fen={position.fen} dernierCoup={position.uci} bloque={!aToi} onCoup={phase === 'jeu' ? jouer : undefined}
+        <Echiquier retourne={camp === 'b'} fen={position.fen} dernierCoup={position.uci} bloque={!aToi} onCoup={phase === 'jeu' ? jouer : undefined}
           cases={cases} fleches={aToi ? [...(seul ? [] : pli!.coup!.menace ?? []), ...(fleche ? [pli!.uci.slice(0, 4)] : [])] : montre?.fleches} />
       }
       panneau={
@@ -97,10 +97,10 @@ export function Lecon({ chapitre: ch, seul = false, onFini, quitter, bilan, acti
                     ))}
                   </ol>
                   <p class="consigne" aria-live="polite">
-                    {noir && <span class={cherche && !refus && !fleche ? undefined : 'invisible'}>{noir}</span>}
+                    {reponse && <span class={cherche && !refus && !fleche ? undefined : 'invisible'}>{reponse}</span>}
                     {fleche && (cherche || refus) ? `${refus ? 'Pas celui-là. ' : ''}Le coup est ${enFrancais(pli!.san)} : suis la flèche.`
                       : refus > 0 && aToi ? 'Pas celui-là. La pièce à jouer est éclairée.'
-                      : cherche ? `Coup ${numero || 1} sur ${ch.coups.length}` : ch.id === 'depart' && n === 0 ? 'Touche le pion, puis la case au bout de la flèche.' : ''}
+                      : cherche ? `Coup ${numero || 1} sur ${ch.coups.length}` : ch.id === 'depart' && aToi && !faits ? 'Touche le pion, puis la case au bout de la flèche.' : ''}
                   </p>
                 </>}
         </div>

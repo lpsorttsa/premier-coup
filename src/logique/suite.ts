@@ -30,6 +30,13 @@ export function action(p: Progression, opening: string, auj: string, dues: numbe
   return melangeLe && rang(p, opening) !== 'su' ? { type: 'attendre', le: ouvertureMaitrise(melangeLe) } : { type: 'fini' };
 }
 
+/** L'opening du gros bouton : là où tu jouais s'il y reste une leçon ou un examen, sinon un autre commencé, sinon un nouveau.
+ *  Attendre une semaine n'est pas « rester » : un nouvel opening passe avant. */
+export function enTete(p: Progression, prets: readonly string[], auj: string, dernier?: string | null): string {
+  const poids = (o: string) => ({ lecon: 0, examen: 0, revoir: 0, commencer: 1, attendre: 2, fini: 3 })[action(p, o, auj, 0).type] - (o === dernier ? 0.5 : 0);
+  return [...prets].sort((a, b) => poids(a) - poids(b))[0]!;
+}
+
 interface Matiere { chapitres: readonly Chapitre[]; situations: readonly Situation[] }
 
 export const POSITIONS = 10;
@@ -51,3 +58,9 @@ export function serie(p: Progression, opening: string, chapitre: Chapitre, situa
 
 /** Rien à perdre : aucune leçon, aucune position à revoir. */
 export const vide = (p: Progression): boolean => Object.keys(p.openings).every((o) => rang(p, o) === 'neuf') && !Object.keys(p.revisions).length;
+
+/** Une progression en quelques mots, pour en comparer deux. */
+export function enMots(p: Progression): string {
+  const n = Object.keys(p.openings).reduce((t, o) => t + faits(p, o).length, 0);
+  return n > 1 ? `${n} leçons finies` : n === 1 ? 'une leçon finie' : vide(p) ? 'rien encore' : 'à peine commencée';
+}

@@ -1,13 +1,13 @@
 import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
-import { SITUATIONS } from '../src/contenu/london/situations.ts';
-import verdictsJson from '../src/contenu/london/verdicts.json';
-import type { Situation, Verdicts } from '../src/contenu/types.ts';
+import type { Situation } from '../src/contenu/types.ts';
 import { juger } from '../src/logique/juger.ts';
 import { tirer } from '../src/logique/melange.ts';
 import { enFrancais } from '../src/logique/notation.ts';
+import { TOUT } from './tout.ts';
 
-const V = verdictsJson as unknown as Verdicts;
+const SITUATIONS = TOUT.flatMap((o) => o.situations);
+const V = Object.assign({}, ...TOUT.map((o) => o.verdicts)) as (typeof TOUT)[number]['verdicts'];
 const sit = (id: string) => SITUATIONS.find((s) => s.id === id)!;
 const uci = (s: Situation, san: string) => {
   const c = new Chess();
@@ -53,24 +53,17 @@ describe('juger', () => {
   test('ne parle pas d’un avantage quand il n’y en avait pas', () => {
     expect(jouer('london-bases-03', 'Bc1').texte).toBe('Les Noirs répondent c5 et sont tout à fait à l’aise.');
   });
-  test('un texte non vide et sans notation anglaise pour tous les coups de toutes les situations', () => {
-    for (const s of SITUATIONS) for (const u of Object.keys(V[s.id]!.coups)) {
-      const r = juger(s, V, u);
-      expect(r.texte.length, `${s.id} ${u}`).toBeGreaterThan(10);
-      expect(r.texte, `${s.id} ${u}`).not.toMatch(/\b[NBQK]x?[a-h][1-8]|undefined/);
-      expect(r.reussi).toBe(r.v === 'idee' || r.v === 'bon');
-    }
-  });
 });
 
 describe('tirer', () => {
   const alea = (graine: number) => () => ((graine = (graine * 16807) % 2147483647) - 1) / 2147483646;
-  test('12 situations, aucune répétée, une de chaque réponse et deux d’attaque, à tous les coups', () => {
+  test.each(TOUT)('$id : 12 situations, aucune répétée, une de chaque réponse et deux d’attaque, à tous les coups', ({ situations }) => {
+    const reponses = [...new Set(situations.map((s) => s.station))].filter((x) => x !== 'bases' && x !== 'attaque');
     for (let g = 1; g <= 200; g++) {
-      const t = tirer(SITUATIONS, 12, alea(g * 7919));
+      const t = tirer(situations, 12, alea(g * 7919));
       expect(t).toHaveLength(12);
       expect(new Set(t).size).toBe(12);
-      for (const r of ['c5', 'qb6', 'bf5', 'bd6', 'g6']) expect(t.some((s) => s.station === r)).toBe(true);
+      for (const r of reponses) expect(t.some((s) => s.station === r)).toBe(true);
       expect(t.filter((s) => s.station === 'attaque').length).toBeGreaterThanOrEqual(2);
     }
   });

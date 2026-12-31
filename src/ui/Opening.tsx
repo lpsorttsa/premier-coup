@@ -1,4 +1,5 @@
 import { CONTENUS, EXAMENS } from '../contenu/index.ts';
+import { leconsDe } from '../contenu/lecons.ts';
 import { OPENINGS } from '../contenu/openings.ts';
 import { estFait, prochain } from '../logique/chapitres.ts';
 import { etat, ouvertureMaitrise } from '../logique/progression.ts';
@@ -41,9 +42,10 @@ function Rangee({ nom, detail, note, classe = '', fait = false, onClick }: { nom
 function Apprendre({ ctx, opening }: Volet) {
   const ici = prochain(ctx.p, opening), intro = ctx.p.openings[opening]?.faites.includes('intro') ?? false;
   return <>
+    {rang(ctx.p, opening) === 'neuf' && <p class="style">{OPENINGS.find((o) => o.id === opening)!.style}</p>}
     <VersLecon ctx={ctx} opening={opening} />
     <ol class="liste etapes">
-      <Rangee nom="Le film" detail="Le London en une minute" fait={intro} note={intro ? 'Revoir' : undefined} onClick={() => ctx.aller(`#/${opening}/intro`)} />
+      <Rangee nom="Le film" detail="Toute l’idée en une minute" fait={intro} note={intro ? 'Revoir' : undefined} onClick={() => ctx.aller(`#/${opening}/intro`)} />
       {CONTENUS[opening]!.chapitres.map((c, i) => {
         const fait = estFait(ctx.p, opening, c.id), la = c.id === ici && rang(ctx.p, opening) !== 'neuf';
         return <Rangee key={c.id} nom={`${i + 1}. ${c.nom}`} detail={c.detail} fait={fait} classe={la ? 'ici' : ''} note={fait ? 'Refaire' : la ? 'Tu es ici' : undefined} onClick={() => ctx.aller(routeLecon(opening, c.id))} />;
@@ -64,7 +66,7 @@ function Pratiquer({ ctx, opening }: Volet) {
   const examen = (s: keyof typeof EXAMENS) => {
     const x = etat(ctx.p, opening, s, ctx.auj);
     const note = x === 'faite' ? 'Refaire' : x === 'attente' ? `Ouvre le ${dateLisible(ouvertureMaitrise(e!.melangeLe!))}` : undefined;
-    const detail = x !== 'fermee' ? EXAMENS[s].detail : s === 'melange' ? 'S’ouvre après la leçon 9' : 'S’ouvre une semaine après le Mélange';
+    const detail = x !== 'fermee' ? EXAMENS[s].detail : s === 'melange' ? `S’ouvre après la leçon ${leconsDe(opening).length - 1}` : 'S’ouvre une semaine après le Mélange';
     return <Rangee nom={EXAMENS[s].nom} detail={detail} fait={x === 'faite'} classe={x === 'ouverte' ? '' : 'apres'} note={note} onClick={x === 'faite' || x === 'ouverte' ? () => ctx.aller(`#/${opening}/${s}`) : undefined} />;
   };
   return <>

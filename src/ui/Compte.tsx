@@ -1,10 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { aTrier, ficheDe, type Choix } from '../logique/compte.ts';
-import { faits } from '../logique/chapitres.ts';
 import { lireNom, MAX } from '../logique/nom.ts';
-import type { Progression } from '../logique/progression.ts';
-import { vide } from '../logique/suite.ts';
+import { enMots, vide } from '../logique/suite.ts';
 import type { Distant, Panne } from '../logique/synchro.ts';
 import { dateLisible, type Ctx } from './contexte.ts';
 import type { Connexion, Statut } from './connexion.ts';
@@ -23,10 +21,6 @@ const ETATS: Record<Exclude<Statut, 'absent' | 'zero'>, string> = {
   reseau: 'Pas de réseau. Ta progression est gardée ici et partira plus tard.',
   panne: 'Le service ne répond pas. Ta progression est gardée ici et partira plus tard.',
   trop: 'Le service est très occupé. Ta progression est gardée ici et partira plus tard.',
-};
-const contenu = (p: Progression) => {
-  const n = Object.keys(p.openings).reduce((t, o) => t + faits(p, o).length, 0);
-  return n > 1 ? `${n} leçons finies` : n === 1 ? 'une leçon finie' : vide(p) ? 'rien encore' : 'à peine commencée';
 };
 
 export function Compte({ ctx, connexion: c }: { ctx: Ctx; connexion: Connexion }) {
@@ -81,7 +75,7 @@ function Entrer({ ctx, c }: { ctx: Ctx; c: Connexion }) {
 
   if (etape.a === 'existe') return (
     <Question key="existe" titre="Ce nom existe. C’est toi ?">
-      <p class="note"><strong>{etape.distant.nom}</strong><span>{contenu(etape.distant.etat)}</span><span>dernière visite le {dateLisible(etape.distant.vu)}</span></p>
+      <p class="note"><strong>{etape.distant.nom}</strong><span>{enMots(etape.distant.etat)}</span><span>dernière visite le {dateLisible(etape.distant.vu)}</span></p>
       <div class="pile">
         <button class="gros" onClick={() => suite(etape.distant)}>Oui, c’est moi</button>
         <button class="gros pale" onClick={() => setEtape({ a: 'champ' })}>Non, un autre nom</button>
@@ -95,8 +89,8 @@ function Entrer({ ctx, c }: { ctx: Ctx; c: Connexion }) {
     return (
       <Question key="trier" titre={autre ? `Cet appareil servait à ${autre}` : 'Cet appareil a déjà une progression'}>
         <ul class="note deux">
-          <li><strong>Ici{autre && `, ${autre}`}</strong><span>{contenu(ctx.p)}</span></li>
-          <li><strong>{sien}</strong><span>{etape.distant ? contenu(etape.distant.etat) : 'nouveau nom'}</span></li>
+          <li><strong>Ici{autre && `, ${autre}`}</strong><span>{enMots(ctx.p)}</span></li>
+          <li><strong>{sien}</strong><span>{etape.distant ? enMots(etape.distant.etat) : 'nouveau nom'}</span></li>
         </ul>
         <p>Rien ne s’efface : si tu en prends une seule, l’autre reste de côté sur cet appareil.</p>
         <div class="pile">{autre ? [seule, reunir] : [reunir, seule]}</div>
@@ -139,7 +133,7 @@ function Connecte({ ctx, c }: { ctx: Ctx; c: Connexion }) {
       {c.compte.anonyme && (
         <section>
           <h2>De côté sur cet appareil</h2>
-          <p>Une progression sans nom : {contenu(c.compte.anonyme)}.</p>
+          <p>Une progression sans nom : {enMots(c.compte.anonyme)}.</p>
           <button class="gros pale" onClick={c.reprendre}>L’ajouter à la mienne</button>
         </section>
       )}
@@ -150,7 +144,7 @@ function Connecte({ ctx, c }: { ctx: Ctx; c: Connexion }) {
 function Zero({ ctx, c }: { ctx: Ctx; c: Connexion }) {
   return (
     <Question titre={`« ${c.nom} » est reparti à zéro`}>
-      <p>Quelqu’un a tout effacé sur un autre appareil. Ici, il reste ta progression : {contenu(ctx.p)}.</p>
+      <p>Quelqu’un a tout effacé sur un autre appareil. Ici, il reste ta progression : {enMots(ctx.p)}.</p>
       <div class="pile">
         <button class="gros" onClick={() => c.trancher(true)}>Garder celle d’ici</button>
         <button class="gros pale" onClick={() => c.trancher(false)}>Repartir à zéro ici aussi</button>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { CONTENUS, EXAMENS, type Examen as TExamen } from '../contenu/index.ts';
+import { OPENINGS } from '../contenu/openings.ts';
 import { tirer } from '../logique/melange.ts';
 import { ouvertureMaitrise, terminer } from '../logique/progression.ts';
 import { noter } from '../logique/revisions.ts';
@@ -21,7 +22,7 @@ export function Examen({ ctx, opening, station }: { ctx: Ctx; opening: string; s
     const score = duPremierCoup(fin), gagne = score >= REQUIS, maitrise = station === 'maitrise' && gagne;
     const e = ctx.p.openings[opening];
     return (
-      <Fin gagne={gagne} titre={maitrise ? 'Tu maîtrises le London' : gagne ? 'Mélange réussi' : 'Pas encore'} actions={<>
+      <Fin gagne={gagne} titre={maitrise ? `Tu maîtrises ${OPENINGS.find((o) => o.id === opening)!.le}` : gagne ? 'Mélange réussi' : 'Pas encore'} actions={<>
         {!gagne && <button class="gros" onClick={() => { setFin(null); setEssai(essai + 1); }}>Nouveau tirage</button>}
         <button class={gagne ? 'gros' : 'gros pale'} onClick={quitter}>J’ai fini</button>
       </>}>
@@ -34,7 +35,7 @@ export function Examen({ ctx, opening, station }: { ctx: Ctx; opening: string; s
     );
   }
   return (
-    <Exercice key={essai} titre={EXAMENS[station].nom} situations={serie} verdicts={contenu.verdicts} revenir={false} quitter={quitter}
+    <Exercice key={essai} titre={EXAMENS[station].nom} situations={serie} revenir={false} quitter={quitter}
       onVerdict={(id, ok) => ctx.maj((p) => noter(p, id, ok, ctx.auj))}
       onFini={(s) => { if (duPremierCoup(s) >= REQUIS) ctx.maj((p) => terminer(p, opening, station, ctx.auj)); setFin(s); }} />
   );

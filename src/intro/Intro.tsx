@@ -11,7 +11,7 @@ const insecable = (x: string) => x.replace(/ ([:;!?»])/g, '\u00a0$1');
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Un film : en 3D si possible, sinon la même partition sur l'échiquier à plat. */
-export default function Intro({ opening, bouton, son, finir, quitter }: { opening: string; bouton: string; son: boolean; finir: () => void; quitter: () => void }) {
+export default function Intro({ opening, son, finir, quitter }: { opening: string; son: boolean; finir: () => void; quitter: () => void }) {
   const P = FILMS[opening]!;
   const [lance, setLance] = useState(() => !son || !!navigator.userActivation?.hasBeenActive);
   const [mode, setMode] = useState<'3d' | '2d'>(() => (calme() ? '2d' : '3d'));
@@ -137,7 +137,7 @@ export default function Intro({ opening, bouton, son, finir, quitter }: { openin
         <div class="fin">
           <h1 id="titre-film">{P.titre}</h1>
           <p id="accroche-film">{P.accroche}</p>
-          <button ref={suite} class="gros" aria-describedby="titre-film accroche-film" onClick={finir}>{bouton}</button>
+          <button ref={suite} class="gros" aria-describedby="titre-film accroche-film" onClick={finir}>Commencer</button>
         </div>
       )}
       {!final && <button ref={passer} class="passer" onClick={finir}>Passer</button>}

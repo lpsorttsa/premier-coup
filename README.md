@@ -1,6 +1,6 @@
 # Premier coup
 
-Une petite app web, en français, pour apprendre les ouvertures aux échecs. Onze ouvertures ont leur film 3D d'environ une minute. Le London System a ses leçons au complet, avec des exercices et des révisions espacées.
+Une petite app web, en français, pour apprendre les ouvertures aux échecs. Onze ouvertures ont chacune leur film 3D d'environ une minute, leurs leçons, des exercices et des révisions espacées.
 
 **Jouer :** https://lpsorttsa.github.io/premier-coup/
 

@@ -25,7 +25,7 @@ export function Pratique({ ctx, opening }: { ctx: Ctx; opening: string }) {
     </Fin>
   );
   return (
-    <Exercice key={essai} titre="Au hasard" situations={serie} verdicts={contenu.verdicts} revenir={false} quitter={quitter}
+    <Exercice key={essai} titre="Au hasard" situations={serie} revenir={false} quitter={quitter}
       onVerdict={(id, ok) => ctx.maj((p) => noter(p, id, ok, ctx.auj))} onFini={setFin} />
   );
 }

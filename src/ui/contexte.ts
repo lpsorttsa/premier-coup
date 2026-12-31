@@ -7,6 +7,8 @@ export interface Ctx {
   auj: string;
   maj: (f: (p: Progression) => Progression) => void;
   aller: (route: string) => void;
+  /** L'opening où tu jouais la dernière fois, sur cet appareil. */
+  dernier?: string | null;
   connexion?: Connexion | undefined;
 }
 export const dateLisible = (jour: string): string => {

@@ -1,13 +1,12 @@
 import { useState } from 'preact/hooks';
 import { CONTENUS } from '../contenu/index.ts';
-import type { Situation, Verdicts } from '../contenu/types.ts';
+import type { Situation } from '../contenu/types.ts';
 import { aRevoir, noter } from '../logique/revisions.ts';
 import type { Ctx } from './contexte.ts';
 import { Exercice } from './Exercice.tsx';
 import { Fin } from './Fin.tsx';
 
 const TOUTES: Situation[] = Object.values(CONTENUS).flatMap((c) => c.situations);
-const VERDICTS: Verdicts = Object.assign({}, ...Object.values(CONTENUS).map((c) => c.verdicts));
 
 /** Positions dues aujourd'hui, sans celles qu'une ancienne version de l'app aurait connues. */
 export const situationsDues = (ctx: Ctx, opening?: string): Situation[] =>
@@ -24,7 +23,7 @@ export function Revision({ ctx, opening }: { ctx: Ctx; opening?: string | undefi
     </Fin>
   );
   return (
-    <Exercice titre="À revoir" situations={serie} verdicts={VERDICTS} revenir quitter={quitter}
+    <Exercice titre="À revoir" situations={serie} revenir quitter={quitter}
       onVerdict={(id, ok) => ctx.maj((p) => noter(p, id, ok, ctx.auj))} onFini={() => setFini(true)} />
   );
 }

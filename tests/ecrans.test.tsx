@@ -2,6 +2,7 @@ import { renderToString } from 'preact-render-to-string';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { OPENINGS } from '../src/contenu/openings.ts';
 import { CONTENUS } from '../src/contenu/index.ts';
+import { leconsDe } from '../src/contenu/lecons.ts';
 import { CHAPITRES } from '../src/contenu/types.ts';
 import { finir } from '../src/logique/chapitres.ts';
 import { nouvelle, terminer, type Progression } from '../src/logique/progression.ts';
@@ -10,7 +11,6 @@ import { Accueil } from '../src/ui/Accueil.tsx';
 import type { Ctx } from '../src/ui/contexte.ts';
 import { Compte } from '../src/ui/Compte.tsx';
 import type { Connexion } from '../src/ui/connexion.ts';
-import { Decouvrir } from '../src/ui/Decouvrir.tsx';
 import { Opening } from '../src/ui/Opening.tsx';
 import { Pratique } from '../src/ui/Pratique.tsx';
 import { Lecon } from '../src/ui/Lecon.tsx';
@@ -35,7 +35,7 @@ describe('adresses', () => {
     ['#/london/intro', 'intro'], ['#/london/lecon/depart', 'lecon'], ['#/london/lecon/g6', 'lecon'], ['#/london/lecon/xyz', 'opening'], ['#/london/lecon', 'opening'],
     ['#/london/exercer/depart', 'opening'], ['#/london/pratiquer', 'opening'], ['#/london/melange', 'opening'], ['#/london/maitrise', 'opening'],
     ['#/london/bases', 'opening'], ['#/london/c5', 'opening'],
-    ['#/london/revoir', 'revoir'], ['#/vienna', 'decouvrir'], ['#/vienna/bases', 'decouvrir'],
+    ['#/london/revoir', 'revoir'], ['#/vienna', 'opening'], ['#/vienna/bases', 'opening'],
   ])('%s, avec l’intro finie : %s', (hash, ecran) => expect(lireRoute(hash, jusqua(0), J).ecran).toBe(ecran));
   test('les exercices s’ouvrent avec leur leçon, le Mélange après la neuvième', () => {
     expect(lireRoute('#/london/pratiquer', jusqua(1), J).ecran).toBe('pratiquer');
@@ -69,8 +69,14 @@ describe('accueil', () => {
     expect(t).toContain('Une position à revoir');
     expect(t).toContain('|Revoir|');
   });
-  test('après le Mélange : la date, et de quoi pratiquer', () => {
+  test('après le Mélange : un nouvel opening, plutôt que d’attendre une semaine', () => {
     const t = texte(accueil(melange()));
+    expect(t).toContain('Un nouvel opening');
+    expect(t).toContain('|Commencer|');
+  });
+  test('quand il ne reste que l’attente : la date, et de quoi pratiquer', () => {
+    const p = OPENINGS.filter((o) => o.id !== 'london').reduce((q, { id }) => terminer(terminer(leconsDe(id).reduce((r, c) => finir(r, id, c, J), q), id, 'melange', '2026-12-01'), id, 'maitrise', J), melange());
+    const t = texte(accueil(p));
     expect(t).toContain('5 janvier');
     expect(t).toContain('|Pratiquer|');
   });
@@ -79,11 +85,12 @@ describe('accueil', () => {
     expect(t).toContain('Maîtrisés');
     expect(t).not.toContain('En cours');
   });
-  test('neuf openings à découvrir, sans promesse creuse ni ancien vocabulaire', () => {
+  test('tous les openings ont une place, une seule fois, sans promesse creuse ni ancien vocabulaire', () => {
     for (const p of [nouvelle(), jusqua(4), jusqua(10), su()]) {
-      const html = accueil(p, TARD), apres = html.slice(html.indexOf('À découvrir'));
-      expect(apres.match(/data-carte/g)).toHaveLength(OPENINGS.length - 1);
-      expect(apres).not.toContain('data-carte="london"');
+      const html = accueil(p, TARD), cartes = [...html.matchAll(/data-carte="([^"]+)"/g)].map((m) => m[1]);
+      expect(new Set(cartes).size).toBe(cartes.length);
+      expect(OPENINGS.filter((o) => !cartes.includes(o.id)).length).toBeLessThanOrEqual(1);
+      expect(html.slice(html.indexOf('À découvrir'))).not.toContain('data-carte="london"');
       expect(texte(html)).not.toMatch(/bientôt|station|ligne|destination|terminus|étape/i);
       expect(html.match(/class="gros/g)).toHaveLength(1);
     }
@@ -122,10 +129,10 @@ describe('page d’un opening', () => {
   });
 });
 
-test.each(OPENINGS.filter((o) => !o.pret))('$nom : dit que ses leçons ne sont pas prêtes', ({ id }) => {
-  const html = renderToString(<Decouvrir ctx={ctx(nouvelle())} opening={id} />);
-  expect(html).toContain('Les leçons de cet opening ne sont pas encore prêtes.');
-  expect(boutons(html)).toEqual(['', 'Voir le film', 'Rejouer les coups']);
+test.each(OPENINGS)('$nom : son idée en une phrase, seulement avant de commencer', ({ id, style }) => {
+  const page = (p: Progression) => renderToString(<Opening ctx={ctx(p)} opening={id} />);
+  expect(page(nouvelle())).toContain(style);
+  expect(page(finir(nouvelle(), id, leconsDe(id)[0]!, J))).not.toContain(style);
 });
 
 test('pratiquer : dix positions', () => {

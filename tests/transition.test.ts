@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Route } from '../src/ui/routes.ts';
 import { sorte } from '../src/ui/transition.ts';
 
-const accueil: Route = { ecran: 'accueil' }, london: Route = { ecran: 'opening', opening: 'london' }, vienna: Route = { ecran: 'decouvrir', opening: 'vienna' };
+const accueil: Route = { ecran: 'accueil' }, london: Route = { ecran: 'opening', opening: 'london' }, vienna: Route = { ecran: 'opening', opening: 'vienna' };
 const bf5: Route = { ecran: 'lecon', opening: 'london', chapitre: 'bf5' }, bd6: Route = { ...bf5, station: 'bd6' } as Route;
 const intro: Route = { ecran: 'intro', opening: 'london' }, reglages: Route = { ecran: 'reglages' }, revoir: Route = { ecran: 'revoir' };
 

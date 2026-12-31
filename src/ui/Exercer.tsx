@@ -38,7 +38,7 @@ export function Exercer({ ctx, opening, id }: { ctx: Ctx; opening: string; id: I
     </Fin>
   );
   return (
-    <Exercice key={essai} titre={ch.nom} situations={positions} verdicts={contenu.verdicts} revenir quitter={quitter}
+    <Exercice key={essai} titre={ch.nom} situations={positions} revenir quitter={quitter}
       onVerdict={(x, ok) => ctx.maj((p) => { const q = noter(p, x, ok, ctx.auj); return ok ? reussir(q, opening, x) : q; })} onFini={setFin} />
   );
 }

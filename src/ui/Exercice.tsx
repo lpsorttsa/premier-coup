@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { verdictsDe } from '../contenu/index.ts';
 import type { Situation, Verdicts } from '../contenu/types.ts';
 import { juger, position, type Jugement } from '../logique/juger.ts';
 import { avancer, creer, type Seance } from '../logique/seance.ts';
@@ -10,8 +11,8 @@ import { Rond } from './Icone.tsx';
 type Phase = 'cherche' | 'reussi' | 'rate' | 'corrige' | 'corrige-fait';
 const PAS = 850;
 
-export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFini, quitter }: {
-  titre: string; situations: Situation[]; verdicts: Verdicts;
+export function Exercice({ titre, situations, revenir, onVerdict, onFini, quitter }: {
+  titre: string; situations: Situation[];
   /** Les situations ratées reviennent à la fin de la série. */
   revenir: boolean;
   onVerdict: (id: string, reussi: boolean) => void; onFini: (s: Seance) => void; quitter: () => void;
@@ -19,7 +20,8 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
   const [seance, setSeance] = useState(() => creer(situations.map((s) => s.id), revenir));
   const [tour, setTour] = useState(0);
   const sit = situations.find((s) => s.id === seance.file[0])!;
-  const depart = useMemo(() => position(sit.avant).fen(), [sit]);
+  const { depart, camp } = useMemo(() => { const c = position(sit.avant); return { depart: c.fen(), camp: c.turn() }; }, [sit]);
+  const [verdicts, setVerdicts] = useState<Verdicts | 'panne' | null>(null);
   const [phase, setPhase] = useState<Phase>('cherche');
   const [jugement, setJugement] = useState<Jugement | null>(null);
   const [vue, setVue] = useState<{ fen: string; coup?: string }>({ fen: depart });
@@ -28,6 +30,11 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
   const bouton = useRef<HTMLButtonElement>(null);
   const zone = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    let la = true;
+    verdictsDe(situations).then((v) => { if (la) setVerdicts(v); }, () => { if (la) setVerdicts('panne'); });
+    return () => { la = false; };
+  }, []);
   useLayoutEffect(() => {
     setPhase('cherche'); setJugement(null); setVue({ fen: depart }); setRefus(false);
     return () => clearTimeout(minuterie.current);
@@ -46,6 +53,7 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
 
   const jouer = (uci: string): boolean => {
     if (phase === 'cherche') {
+      if (!verdicts || verdicts === 'panne') return false;
       const j = juger(sit, verdicts, uci);
       setJugement(j);
       setVue({ fen: fenApres([uci]), coup: uci });
@@ -91,13 +99,15 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
   return (
     <Cadre titre={titre} avance={{ fait: revenir ? faits : seance.total - seance.file.length + 1, total: seance.total }} quitter={quitter} question={sit.contexte} repondu={phase === 'reussi' || phase === 'rate' || phase === 'corrige-fait'}
       plateau={
-        <Echiquier fen={vue.fen} dernierCoup={vue.coup} bloque={phase !== 'cherche' && phase !== 'corrige'} onCoup={jouer}
+        <Echiquier retourne={camp === 'b'} fen={vue.fen} dernierCoup={vue.coup} bloque={!verdicts || verdicts === 'panne' || (phase !== 'cherche' && phase !== 'corrige')} onCoup={jouer}
           fleches={phase === 'corrige' ? planFleche : phase === 'reussi' ? (jugement!.v === 'bon' ? planFleche : vue.coup === jugement!.plan.uci ? sit.fleches : undefined) : phase === 'corrige-fait' ? sit.fleches : undefined} />
       }
       panneau={
-        phase === 'cherche' ? (
+        verdicts === 'panne' ? (
+          <div class="etape" ref={zone}><p class="consigne">Les réponses ne se chargent pas. Ta connexion est peut-être coupée.</p></div>
+        ) : phase === 'cherche' ? (
           <div class="etape" key={`c${tour}`} ref={zone}>
-            <p class="consigne">{seance.ratees.includes(sit.id) && <strong>Celle-là revient. </strong>}À toi de jouer, avec les Blancs.</p>
+            <p class="consigne">{seance.ratees.includes(sit.id) && <strong>Celle-là revient. </strong>}À toi de jouer, avec les {camp === 'w' ? 'Blancs' : 'Noirs'}.</p>
           </div>
         ) : phase === 'corrige' ? (
           <div class="etape" key={`r${tour}`} ref={zone}>
@@ -118,7 +128,8 @@ export function Exercice({ titre, situations, verdicts, revenir, onVerdict, onFi
         )
       }
       actions={
-        phase === 'cherche' || phase === 'corrige' ? null
+        verdicts === 'panne' ? <button class="gros" onClick={() => location.reload()}>Réessayer</button>
+          : phase === 'cherche' || phase === 'corrige' ? null
           : phase === 'rate' ? <button ref={bouton} class="gros" onClick={corriger}>Voir le bon coup</button>
             : <button ref={bouton} class="gros" onClick={suivant}>Suivant</button>
       }

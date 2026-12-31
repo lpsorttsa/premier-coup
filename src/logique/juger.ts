@@ -1,4 +1,4 @@
-import { Chess, type PieceSymbol } from 'chess.js';
+import { Chess, type Color, type PieceSymbol } from 'chess.js';
 import type { Situation, Verdict, Verdicts } from '../contenu/types.ts';
 import { enFrancais, taPiece, unePiece } from './notation.ts';
 
@@ -22,8 +22,9 @@ export function position(avant: string): Chess {
   return c;
 }
 
-/** Raconte la réponse des Noirs, en nommant ce que tu perds vraiment. */
-function raconter(c: Chess, suite: string[], cp: number, meilleur: number): string {
+/** Raconte la réponse de l'adversaire, en nommant ce que tu perds vraiment. */
+function raconter(c: Chess, suite: string[], cp: number, meilleur: number, moi: Color): string {
+  const eux = moi === 'w' ? 'Les Noirs' : 'Les Blancs';
   const [avantDernier, dernier] = c.history({ verbose: true }).slice(-2);
   if (avantDernier?.captured && dernier && dernier.to !== avantDernier.to && VALEUR[avantDernier.captured] >= 3 && meilleur - cp >= 200)
     return `Tu n’as pas repris en ${avantDernier.to} : il te manque ${avantDernier.captured === 'q' ? 'ta dame' : unePiece(avantDernier.captured)}.`;
@@ -36,22 +37,22 @@ function raconter(c: Chess, suite: string[], cp: number, meilleur: number): stri
     const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' });
     const nom = enFrancais(m.san);
     if (i === 0) premier = nom;
-    if (c.isCheckmate() && m.color === 'b') return `Les Noirs jouent ${premier}, et c’est mat.`;
+    if (c.isCheckmate() && m.color !== moi) return `${eux} jouent ${premier}, et c’est mat.`;
     if (!m.captured) continue;
-    if (m.color === 'w') { bilan += VALEUR[m.captured]; continue; }
+    if (m.color === moi) { bilan += VALEUR[m.captured]; continue; }
     bilan -= VALEUR[m.captured];
     if (!perdue || VALEUR[m.captured] > VALEUR[perdue.piece]) perdue = { piece: m.captured, coup: nom };
-    // La suite s'arrête sur une prise des Noirs : si tu peux reprendre, ça compte.
+    // La suite s'arrête sur une prise de l'adversaire : si tu peux reprendre, ça compte.
     if (i === suite.length - 1 && c.moves({ verbose: true }).some((r) => r.to === m.to)) bilan += VALEUR[m.piece];
   }
   if (perdue && bilan <= -1 && cp < 100 && meilleur - cp >= (VALEUR[perdue.piece] >= 3 ? 150 : 80)) {
-    const debut = perdue.coup === premier ? `Les Noirs jouent ${premier}` : `Les Noirs jouent ${premier}, puis ${perdue.coup}`;
+    const debut = perdue.coup === premier ? `${eux} jouent ${premier}` : `${eux} jouent ${premier}, puis ${perdue.coup}`;
     if (-bilan >= VALEUR[perdue.piece] - 1) return `${debut} : tu perds ${taPiece(perdue.piece)}.`;
     return `${debut} : tu perds ${taPiece(perdue.piece)}, et tu ne reçois pas assez en échange.`;
   }
-  const reponse = premier ? `Les Noirs répondent ${premier}` : 'Les Noirs s’en sortent';
+  const reponse = premier ? `${eux} répondent ${premier}` : `${eux} s’en sortent`;
   if (cp >= 100) return `${reponse}. Tu restes mieux, mais tu pouvais gagner beaucoup plus.`;
-  if (cp <= -60) return `${reponse} et prennent l’avantage.`;
+  if (cp <= -60) return meilleur <= -60 ? `${reponse}, et leur avantage grandit.` : `${reponse} et prennent l’avantage.`;
   if (meilleur >= 150) return `${reponse}, et ta belle occasion est passée.`;
   if (meilleur >= 30) return `${reponse}, et ton avantage ${cp >= 30 ? 'diminue' : 'disparaît'}.`;
   return `${reponse} et sont tout à fait à l’aise.`;
@@ -69,6 +70,6 @@ export function juger(situation: Situation, verdicts: Verdicts, uci: string): Ju
   let texte: string;
   if (coup.v === 'idee') texte = situation.aussi?.[bilanAvant.san] ?? situation.pourquoi;
   else if (coup.v === 'bon') texte = `Le coup du plan est ${plan.nom}. ${situation.pourquoi}`;
-  else texte = situation.erreurs?.[bilanAvant.san] ?? raconter(c, coup.suite, coup.cp, verdict.meilleur);
+  else texte = situation.erreurs?.[bilanAvant.san] ?? raconter(c, coup.suite, coup.cp, verdict.meilleur, bilanAvant.color);
   return { v: coup.v, reussi, titre: TITRES[coup.v], texte, suite: coup.suite, plan };
 }

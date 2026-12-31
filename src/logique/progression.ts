@@ -1,3 +1,4 @@
+import { leconsDe } from '../contenu/lecons.ts';
 import { STATIONS, type Station } from '../contenu/types.ts';
 import { plusJours } from './revisions.ts';
 
@@ -30,11 +31,17 @@ export const ecrire = (p: Progression, opening: string, e: EtatOpening): Progres
 
 export type EtatStation = 'faite' | 'ouverte' | 'fermee' | 'attente';
 
+/** Ce qui doit être fini avant. Le London suit les étapes de la version 1 ; ailleurs, seulement le film, les leçons, puis les deux examens. */
+function prete(e: EtatOpening, opening: string, station: Station): boolean {
+  if (opening === 'london') { const avant = STATIONS[STATIONS.indexOf(station) - 1]; return !avant || e.faites.includes(avant); }
+  if (station === 'melange') { const l = leconsDe(opening).slice(0, -1); return l.length > 0 && l.every((c) => e.chapitres?.includes(c)); }
+  return station === 'intro' || (station === 'maitrise' && e.faites.includes('melange'));
+}
+
 export function etat(p: Progression, opening: string, station: Station, auj: string): EtatStation {
   const e = lire(p, opening);
   if (e.faites.includes(station)) return 'faite';
-  const avant = STATIONS[STATIONS.indexOf(station) - 1];
-  if (avant && !e.faites.includes(avant)) return 'fermee';
+  if (!prete(e, opening, station)) return 'fermee';
   if (station === 'maitrise' && e.melangeLe && auj < ouvertureMaitrise(e.melangeLe)) return 'attente';
   return 'ouverte';
 }
@@ -56,6 +63,7 @@ export function terminer(p: Progression, opening: string, station: Station, auj:
   return ecrire(p, opening, suivant);
 }
 
+/** Le London seulement : le pourcentage de la version 1. */
 export const pourcent = (p: Progression, opening: string): number =>
   lire(p, opening).faites.reduce((total, s) => total + POIDS[s], 0);
 

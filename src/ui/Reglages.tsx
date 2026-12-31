@@ -1,8 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
-import { nouvelle, pourcent, type Progression } from '../logique/progression.ts';
+import { nouvelle, type Progression } from '../logique/progression.ts';
 import { fusionner } from '../logique/fusion.ts';
 import { exporterCode, lireCode } from '../logique/sauvegarde.ts';
-import { vide } from '../logique/suite.ts';
+import { enMots, vide } from '../logique/suite.ts';
 import type { Ctx } from './contexte.ts';
 import { Icone } from './Icone.tsx';
 
@@ -62,7 +62,7 @@ export function Reglages({ ctx }: { ctx: Ctx }) {
         <textarea class="code" rows={3} value={texte} placeholder="PC1-…" aria-label="Colle ton code ici" onInput={(e) => { setTexte(e.currentTarget.value); setRecu(null); }} />
         {recu ? (
           <div class="note" role="alert">
-            <p>Ta progression ici ({pourcent(ctx.p, 'london')} %) sera remplacée par celle du code ({pourcent(recu, 'london')} %).</p>
+            <p>Ta progression ici ({enMots(ctx.p)}) sera remplacée par celle du code ({enMots(recu)}).</p>
             <div class="pile"><button class="gros" onClick={() => installer(recu)}>Remplacer</button><button class="gros pale" onClick={() => setRecu(null)}>Garder la mienne</button></div>
           </div>
         ) : <button class="gros pale" disabled={!texte.trim()} onClick={coller}>Reprendre</button>}

@@ -1,15 +1,17 @@
-"""Juge chaque coup des leçons avec Stockfish et écrit tests/chapitres-juges.json.
+"""Juge chaque coup des leçons avec Stockfish et écrit tests/juges/<opening>.json.
 
-Usage : npm run verifier  (exporter.ts écrit d'abord chapitres.json)
+Usage : npm run verifier  (exporter.ts écrit d'abord outils/.cache/<opening>.json)
+Un seul opening : .venv/bin/python outils/verifier_chapitres.py caro-kann [-v]
 Coup de l'élève : perd 40 centipions ou moins contre le meilleur. Coup du piège : en perd au moins 60.
+Un sacrifice assumé (`risque`) est montré, sans limite.
 """
 import json, os, sys
 from multiprocessing import Pool
 from pathlib import Path
 import chess, chess.engine
-from verifier import CACHE, PROFOND, MAX_IDEE, analyser, depuis_cache
+from verifier import CACHE, PROFOND, MAX_IDEE, analyser, depuis_cache, openings
 
-SORTIE = Path(__file__).parent.parent / "tests/chapitres-juges.json"
+SORTIE = Path(__file__).parent.parent / "tests/juges"
 MIN_PIEGE = 60
 
 
@@ -36,32 +38,40 @@ def juger(x):
     return ch, genre, fen, san, cp, signe * (juste[meilleur][0] - cp), b.san(chess.Move.from_uci(meilleur))
 
 
-if __name__ == "__main__":
-    os.nice(10)
+def verifier(opening, groupe):
     a_juger = []
-    for c in json.loads((CACHE / "chapitres.json").read_text()):
+    for c in json.loads((CACHE / f"{opening}.json").read_text())["chapitres"]:
         b = position(c["avant"])
-        if c.get("noir"):
-            a_juger.append((c["id"], "noir", b.fen(), c["noir"])); b.push_san(c["noir"])
+        if c.get("reponse"):
+            a_juger.append((c["id"], "adverse", b.fen(), c["reponse"])); b.push_san(c["reponse"])
+        camp = b.turn
         for k in c["coups"]:
-            a_juger.append((c["id"], "blanc", b.fen(), k["san"])); b.push_san(k["san"])
-            if k.get("noir"):
-                a_juger.append((c["id"], "noir", b.fen(), k["noir"])); b.push_san(k["noir"])
+            a_juger.append((c["id"], "risque" if k.get("risque") else "eleve", b.fen(), k["san"])); b.push_san(k["san"])
+            if k.get("reponse"):
+                a_juger.append((c["id"], "adverse", b.fen(), k["reponse"])); b.push_san(k["reponse"])
         if e := c.get("epilogue"):
             b = position(e["avant"])
             for san in e["coups"]:
-                a_juger.append((c["id"], "noir" if not b.turn else "piege" if e.get("piege") else "blanc", b.fen(), san)); b.push_san(san)
+                a_juger.append((c["id"], "adverse" if b.turn != camp else "piege" if e.get("piege") else "eleve", b.fen(), san)); b.push_san(san)
     # Une position revient dans plusieurs leçons : on ne la calcule qu'une fois.
     juges, fautes, a_juger = {}, 0, list({(x[2], x[3]): x for x in a_juger}.values())
-    with Pool(6) as p:
-        for ch, genre, fen, san, cp, perte, meilleur in p.imap(juger, a_juger):
-            faute = (genre == "blanc" and perte > MAX_IDEE) or (genre == "piege" and perte < MIN_PIEGE)
-            fautes += faute
-            if faute or genre != "blanc" or "-v" in sys.argv:
-                print(f"{'FAUTE ' if faute else ''}{ch:9} {genre:6} {san:6} {cp:+6} perte {perte:5}  (meilleur {meilleur})")
-            if genre != "noir":
-                juges[f"{fen} {san}"] = perte
+    for ch, genre, fen, san, cp, perte, meilleur in groupe.imap(juger, a_juger):
+        faute = (genre == "eleve" and perte > MAX_IDEE) or (genre == "piege" and perte < MIN_PIEGE)
+        fautes += faute
+        if faute or genre != "eleve" or "-v" in sys.argv:
+            print(f"{'FAUTE ' if faute else ''}{ch:9} {genre:7} {san:6} {cp:+6} perte {perte:5}  (meilleur {meilleur})")
+        if genre != "adverse":
+            juges[f"{fen} {san}"] = perte
     if fautes:
-        sys.exit(f"{fautes} faute(s) : rien n'est écrit.")
-    SORTIE.write_text(json.dumps(juges, indent=0))
-    print(f"{len(juges)} coups de leçon vérifiés.")
+        print(f"{opening} : {fautes} faute(s), rien n'est écrit.")
+    else:
+        SORTIE.mkdir(exist_ok=True)
+        (SORTIE / f"{opening}.json").write_text(json.dumps(juges, indent=0))
+        print(f"{opening} : {len(juges)} coups de leçon vérifiés.")
+    return fautes
+
+
+if __name__ == "__main__":
+    os.nice(10)
+    with Pool(6) as groupe:
+        sys.exit(1 if sum([verifier(o, groupe) for o in openings()]) else 0)

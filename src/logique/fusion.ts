@@ -1,4 +1,5 @@
-import { CHAPITRES, STATIONS, type Station } from '../contenu/types.ts';
+import { leconsDe } from '../contenu/lecons.ts';
+import { STATIONS, type Station } from '../contenu/types.ts';
 import type { EtatOpening, Progression } from './progression.ts';
 
 type Revision = Progression['revisions'][string];
@@ -22,7 +23,7 @@ function inconnus(a: object, b: object, connus: readonly string[]): Sac {
 }
 
 const VIDE: EtatOpening = { faites: [], reussies: [] };
-function opening(ici: EtatOpening = VIDE, la: EtatOpening = VIDE): EtatOpening {
+function opening(id: string, ici: EtatOpening = VIDE, la: EtatOpening = VIDE): EtatOpening {
   const faites = unir(ici.faites, la.faites, STATIONS);
   const e = { ...inconnus(ici, la, ['faites', 'reussies', 'etapes', 'melangeLe', 'chapitres', 'seuls']), faites, reussies: unir(ici.reussies, la.reussies) } as EtatOpening;
   const etapes: Partial<Record<Station, number>> = {};
@@ -33,8 +34,8 @@ function opening(ici: EtatOpening = VIDE, la: EtatOpening = VIDE): EtatOpening {
   if (Object.keys(etapes).length) e.etapes = etapes;
   const melange = [ici.melangeLe, la.melangeLe].filter((x) => x !== undefined).sort()[0];
   if (melange) e.melangeLe = melange;
-  if (ici.chapitres || la.chapitres) e.chapitres = unir(ici.chapitres, la.chapitres, CHAPITRES);
-  if (ici.seuls || la.seuls) e.seuls = unir(ici.seuls, la.seuls, CHAPITRES);
+  if (ici.chapitres || la.chapitres) e.chapitres = unir(ici.chapitres, la.chapitres, leconsDe(id));
+  if (ici.seuls || la.seuls) e.seuls = unir(ici.seuls, la.seuls, leconsDe(id));
   return e;
 }
 
@@ -59,7 +60,7 @@ export function fusionner(base: Progression | undefined, ici: Progression, la: P
   });
   return {
     ...inconnus(ici, la, ['v', 'openings', 'revisions', 'son']), v: 1,
-    openings: Object.fromEntries(cles('openings').map((id) => [id, opening(prendre(ici.openings, id), prendre(la.openings, id))])),
+    openings: Object.fromEntries(cles('openings').map((id) => [id, opening(id, prendre(ici.openings, id), prendre(la.openings, id))])),
     revisions: Object.fromEntries(revisions),
     son: ici.son,
   };

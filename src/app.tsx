@@ -9,13 +9,13 @@ import { Compte } from './ui/Compte.tsx';
 import { useConnexion } from './ui/connexion.ts';
 import { debloquer, reglerSon } from './ui/bruit.ts';
 import { chapitre, CONTENUS } from './contenu/index.ts';
-import { CHAPITRES, type IdChapitre } from './contenu/types.ts';
+import { leconsDe } from './contenu/lecons.ts';
+import type { IdChapitre } from './contenu/types.ts';
 import { estFait, faits, finir, prochain, rattraper } from './logique/chapitres.ts';
 import { routeExercer, routeLecon, type Ctx } from './ui/contexte.ts';
 import { Examen } from './ui/Examen.tsx';
 import { Exercer } from './ui/Exercer.tsx';
 import { Fin } from './ui/Fin.tsx';
-import { Decouvrir } from './ui/Decouvrir.tsx';
 import { Opening } from './ui/Opening.tsx';
 import pieces from './ui/pieces.svg?raw';
 import { Pratique } from './ui/Pratique.tsx';
@@ -33,6 +33,7 @@ const Intro = lazy(() => import('./intro/Intro.tsx'));
 let stockage: Storage | null = null;
 try { stockage = window.localStorage; } catch { /* navigation privée stricte */ }
 const depart = stockage ? charger(stockage) : { progression: undefined, abime: false };
+const CLE_DERNIER = 'premier-coup:dernier';
 demarrerTheme();
 history.scrollRestoration = 'manual';
 
@@ -101,7 +102,14 @@ function App() {
 
   const { connexion, bouge } = useConnexion(import.meta.env.VITE_SERVICE as string | undefined, stockage, fraiche, maj);
   dire.current = bouge;
-  const ctx: Ctx = { p, auj, maj, aller, connexion };
+  // Pour que le gros bouton de l'accueil revienne au même opening. À part de la progression : c'est l'habitude de cet appareil.
+  const dernier = useRef<string | null>(null);
+  if (dernier.current === null) try { dernier.current = stockage?.getItem(CLE_DERNIER) ?? ''; } catch { dernier.current = ''; }
+  if ('opening' in route && route.ecran !== 'opening' && route.opening && route.opening !== dernier.current) {
+    dernier.current = route.opening;
+    try { stockage?.setItem(CLE_DERNIER, route.opening); } catch { /* on s'en souvient jusqu'à la fermeture */ }
+  }
+  const ctx: Ctx = { p, auj, maj, aller, dernier: dernier.current, connexion };
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: pieces }} />
@@ -119,23 +127,20 @@ function Ecran({ ctx, route: r, avant }: { ctx: Ctx; route: Route; avant: Route 
     case 'compte': return ctx.connexion ? <Compte ctx={ctx} connexion={ctx.connexion} /> : <Accueil ctx={ctx} />;
     case 'reglages': return <Reglages ctx={ctx} />;
     case 'revoir': return <Revision ctx={ctx} opening={'opening' in r ? r.opening : undefined} />;
-    case 'decouvrir': return <Decouvrir key={r.opening} ctx={ctx} opening={r.opening} />;
     // On revient sur l'onglet d'où on est parti.
     case 'opening': return <Opening key={r.opening} ctx={ctx} opening={r.opening} onglet={avant && ['pratiquer', 'exercer', 'examen'].includes(avant.ecran) ? 1 : avant?.ecran === 'revoir' ? 2 : 0} />;
-    case 'pratiquer': return <Pratique ctx={ctx} opening={r.opening} />;
-    case 'lecon': return <UneLecon key={r.chapitre} ctx={ctx} opening={r.opening} id={r.chapitre} />;
-    case 'exercer': return <Exercer key={r.chapitre} ctx={ctx} opening={r.opening} id={r.chapitre} />;
-    case 'examen': return <Examen key={r.station} ctx={ctx} opening={r.opening} station={r.station} />;
+    case 'pratiquer': return <Pratique key={r.opening} ctx={ctx} opening={r.opening} />;
+    case 'lecon': return <UneLecon key={`${r.opening} ${r.chapitre}`} ctx={ctx} opening={r.opening} id={r.chapitre} />;
+    case 'exercer': return <Exercer key={`${r.opening} ${r.chapitre}`} ctx={ctx} opening={r.opening} id={r.chapitre} />;
+    case 'examen': return <Examen key={`${r.opening} ${r.station}`} ctx={ctx} opening={r.opening} station={r.station} />;
     case 'intro': {
-      // Sans leçons, rien à retenir : la version 1 en ligne lit la même sauvegarde et n'aime pas l'inconnu.
-      const lecons = !!CONTENUS[r.opening];
-      const finir = () => { if (!lecons) { ctx.aller(`#/${r.opening}`); return; } ctx.maj((p) => terminer(p, r.opening, 'intro', ctx.auj)); ctx.aller(faits(ctx.p, r.opening).length ? `#/${r.opening}` : routeLecon(r.opening, 'depart')); };
+      const finir = () => { ctx.maj((p) => terminer(p, r.opening, 'intro', ctx.auj)); ctx.aller(faits(ctx.p, r.opening).length ? `#/${r.opening}` : routeLecon(r.opening, leconsDe(r.opening)[0]!)); };
       return (
         <Filet key={r.opening} repli={
           <Fin gagne={false} titre="Le film ne s’ouvre pas" actions={<><button class="gros" onClick={finir}>Passer à la suite</button><button class="gros pale" onClick={() => ctx.aller(`#/${r.opening}`)}>Retour</button></>}>
             <p>Ta connexion est peut-être coupée. Tu pourras revoir le film plus tard.</p>
           </Fin>}>
-          <Suspense fallback={<main class="nuit"><button class="passer" onClick={finir}>Passer</button></main>}><Intro bouton={lecons ? 'Commencer' : 'Terminer'} opening={r.opening} son={ctx.p.son} finir={finir} quitter={() => ctx.aller(`#/${r.opening}`)} /></Suspense>
+          <Suspense fallback={<main class="nuit"><button class="passer" onClick={finir}>Passer</button></main>}><Intro opening={r.opening} son={ctx.p.son} finir={finir} quitter={() => ctx.aller(`#/${r.opening}`)} /></Suspense>
         </Filet>
       );
     }
@@ -144,14 +149,14 @@ function Ecran({ ctx, route: r, avant }: { ctx: Ctx; route: Route; avant: Route 
 
 /** Une leçon, puis la suivante. Les exercices attendent : on y va si on veut. */
 function UneLecon({ ctx, opening, id }: { ctx: Ctx; opening: string; id: IdChapitre }) {
-  const n = faits(ctx.p, opening).length, apres = CONTENUS[opening]!.chapitres.slice(CHAPITRES.indexOf(id) + 1);
+  const toutes = leconsDe(opening), n = faits(ctx.p, opening).length, apres = CONTENUS[opening]!.chapitres.slice(toutes.indexOf(id) + 1);
   // La prochaine pas encore faite, plus loin puis plus tôt ; quand tout est fait, simplement la suivante.
   const reste = apres.find((c) => !estFait(ctx.p, opening, c.id))?.id ?? prochain(ctx.p, opening) ?? apres[0]?.id;
   const suivante = reste && reste !== id ? chapitre(opening, reste) : undefined;
   const quitter = () => ctx.aller(`#/${opening}`);
   return (
     <Lecon chapitre={chapitre(opening, id)} quitter={quitter} onFini={() => ctx.maj((p) => finir(p, opening, id, ctx.auj))}
-      bilan={<p>{n === CHAPITRES.length ? 'Les dix leçons sont finies.' : n > 1 ? `${n} leçons sur ${CHAPITRES.length}.` : `Une leçon sur ${CHAPITRES.length}.`}</p>}
+      bilan={<p>{n === toutes.length ? 'Toutes les leçons sont finies.' : n > 1 ? `${n} leçons sur ${toutes.length}.` : `Une leçon sur ${toutes.length}.`}</p>}
       actions={<>
         <button class={suivante ? 'gros pale' : 'gros'} onClick={() => ctx.aller(routeExercer(opening, id))}>M’exercer</button>
         {suivante && <Suite onClick={() => ctx.aller(routeLecon(opening, suivante.id))}>{suivante.nom}</Suite>}

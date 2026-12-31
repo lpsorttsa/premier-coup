@@ -87,7 +87,7 @@ export function Echiquier({ fen, fleches = [], cases = [], dernierCoup, bloque =
     if (pas) {
       e.preventDefault();
       setCurseur((c) => {
-        if (!c) return sel.choisie ?? 'e2';
+        if (!c) return sel.choisie ?? (retourne ? 'e7' : 'e2');
         const [x, y] = vue(c, retourne);
         return caseEn(Math.min(7, Math.max(0, x + pas[0])), Math.min(7, Math.max(0, y + pas[1])), retourne);
       });

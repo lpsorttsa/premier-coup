@@ -4,7 +4,7 @@ import type { Route } from './routes.ts';
 export type Sorte = 'ouvrir' | 'fermer' | 'monter' | 'descendre' | 'aucune';
 
 const niveau = (r: Route): number =>
-  r.ecran === 'accueil' ? 0 : r.ecran === 'opening' || r.ecran === 'decouvrir' ? 1 : r.ecran === 'reglages' || r.ecran === 'compte' ? -1 : 2;
+  r.ecran === 'accueil' ? 0 : r.ecran === 'opening' ? 1 : r.ecran === 'reglages' || r.ecran === 'compte' ? -1 : 2;
 
 export function sorte(de: Route, vers: Route): Sorte {
   const a = niveau(de), b = niveau(vers);

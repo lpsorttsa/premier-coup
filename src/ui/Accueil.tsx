@@ -1,8 +1,8 @@
 import { chapitre, EXAMENS } from '../contenu/index.ts';
+import { leconsDe } from '../contenu/lecons.ts';
 import { OPENINGS, type Opening } from '../contenu/openings.ts';
-import { CHAPITRES } from '../contenu/types.ts';
 import { faits, prochain } from '../logique/chapitres.ts';
-import { action, rang, type Action } from '../logique/suite.ts';
+import { action, enTete, rang, vide, type Action } from '../logique/suite.ts';
 import { dateLisible, routeLecon, type Ctx } from './contexte.ts';
 import { Suite } from './Fin.tsx';
 import { Cavalier, Icone } from './Icone.tsx';
@@ -13,9 +13,9 @@ import { SCENE } from './photos.ts';
 import { situationsDues } from './Revision.tsx';
 
 /** Ce que dit la vedette, et où mène son bouton. */
-function vedette(o: Opening, a: Action): { titre: string; texte: string; bouton: string; route: string } {
+function vedette(o: Opening, a: Action, premier: boolean): { titre: string; texte: string; bouton: string; route: string } {
   switch (a.type) {
-    case 'commencer': return { titre: o.nom, texte: `${o.accroche} Ton premier opening, une petite leçon à la fois.`, bouton: 'Commencer', route: `#/${o.id}/intro` };
+    case 'commencer': return { titre: o.nom, texte: `${o.accroche} ${premier ? 'Ton premier opening' : 'Un nouvel opening'}, une petite leçon à la fois.`, bouton: 'Commencer', route: `#/${o.id}/intro` };
     case 'lecon': { const c = chapitre(o.id, a.chapitre); return { titre: c.nom, texte: `${c.detail}.`, bouton: 'Continuer', route: routeLecon(o.id, c.id) }; }
     case 'examen': return { titre: EXAMENS[a.station].nom, texte: `${EXAMENS[a.station].detail}.`, bouton: 'Essayer', route: `#/${o.id}/${a.station}` };
     case 'revoir': return { titre: a.n === 1 ? 'Une position à revoir' : `${a.n} positions à revoir`, texte: 'Ce que tu as raté revient, jusqu’à ce que ce soit facile.', bouton: 'Revoir', route: '#/revoir' };
@@ -25,25 +25,25 @@ function vedette(o: Opening, a: Action): { titre: string; texte: string; bouton:
 }
 
 export function Accueil({ ctx }: { ctx: Ctx }) {
-  const o = OPENINGS.find((x) => x.pret)!;
+  const tete = enTete(ctx.p, OPENINGS.map((x) => x.id), ctx.auj, ctx.dernier), o = OPENINGS.find((x) => x.id === tete)!;
   const a = action(ctx.p, o.id, ctx.auj, situationsDues(ctx).length);
-  const v = vedette(o, a);
-  const neuf = rang(ctx.p, o.id) === 'neuf';
+  const v = vedette(o, a, vide(ctx.p));
+  const neuf = a.type === 'commencer', revoir = a.type === 'revoir';
   const finies = (x: Opening) => faits(ctx.p, x.id).length;
-  const cours = OPENINGS.filter((x) => x.pret && rang(ctx.p, x.id) === 'cours');
-  const sus = OPENINGS.filter((x) => x.pret && rang(ctx.p, x.id) === 'su');
-  const neufs = OPENINGS.filter((x) => !x.pret || (x !== o && rang(ctx.p, x.id) === 'neuf'));
+  const cours = OPENINGS.filter((x) => rang(ctx.p, x.id) === 'cours');
+  const sus = OPENINGS.filter((x) => rang(ctx.p, x.id) === 'su');
+  const neufs = OPENINGS.filter((x) => x !== o && rang(ctx.p, x.id) === 'neuf');
   const carte = (x: Opening, classe = '') => {
-    const s = x.pret && rang(ctx.p, x.id) === 'cours' ? prochain(ctx.p, x.id) : undefined;
+    const s = rang(ctx.p, x.id) === 'cours' ? prochain(ctx.p, x.id) : undefined;
     return (
       <button key={x.id} class={`carte ${classe}`} data-carte={x.id} onClick={() => ctx.aller(`#/${x.id}`)}>
         <Photo id={x.id} />
         <span class="nom">
           <strong>{x.nom}</strong>
           {classe !== 'seule' || !s ? null : <small>Prochaine leçon : {chapitre(x.id, s).nom}</small>}
-          {!x.pret || rang(ctx.p, x.id) === 'neuf' ? <small>{x.accroche}</small>
+          {rang(ctx.p, x.id) === 'neuf' ? <small>{x.accroche}</small>
             : rang(ctx.p, x.id) === 'su' ? <span class="sceau"><Icone nom="coche" />Maîtrisé</span>
-              : <Pas fait={finies(x)} total={CHAPITRES.length} />}
+              : <Pas fait={finies(x)} total={leconsDe(x.id).length} />}
         </span>
       </button>
     );
@@ -54,10 +54,10 @@ export function Accueil({ ctx }: { ctx: Ctx }) {
       <section class="hero">
         <div class="scene"><img src={SCENE} alt="" width={1280} height={800} fetchpriority="high" draggable={false} /></div>
         <div class="texte">
-          {!neuf && <p class="de">{o.nom}</p>}
+          {!neuf && !revoir && <p class="de">{o.nom}</p>}
           <h1>{v.titre}</h1>
           <p>{v.texte}</p>
-          {!neuf && a.type !== 'fini' && <Pas fait={finies(o)} total={CHAPITRES.length} mot={finies(o) > 1 ? ' leçons' : ' leçon'} />}
+          {!neuf && !revoir && a.type !== 'fini' && <Pas fait={finies(o)} total={leconsDe(o.id).length} mot={finies(o) > 1 ? ' leçons' : ' leçon'} />}
           <Suite onClick={() => ctx.aller(v.route)}>{v.bouton}</Suite>
           {neuf && <button class="lien" onClick={() => ctx.aller(`#/${o.id}`)}>Voir les leçons</button>}
         </div>
