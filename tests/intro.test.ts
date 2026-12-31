@@ -180,3 +180,12 @@ test('un film peut finir sans mat : personne ne tombe', () => {
   expect(d.evenements.some((e) => e.quoi === 'roi')).toBe(false);
 });
 test('l’adoucissement reste entre 0 et 1', () => { expect(doux(-1)).toBe(0); expect(doux(2)).toBe(1); });
+
+// Le style des films se charge au premier film et reste ensuite : sans « .intro » devant, il s'applique à toute l'app.
+// Le 2026-12-31, « .fin » couvrait ainsi l'écran « Ton nom » et bloquait « Aller à mes leçons ».
+test('le style des films ne touche que les films', () => {
+  const css = readFileSync('src/intro/intro.css', 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  const cibles = [...css.matchAll(/([^{}]+)\{/g)].flatMap((x) => x[1]!.split(',')).map((x) => x.trim()).filter(Boolean);
+  expect(cibles.length).toBeGreaterThan(20);
+  expect(cibles.filter((x) => !/^\.intro(?![\w-])/.test(x))).toEqual([]);
+});
