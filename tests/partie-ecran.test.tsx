@@ -74,10 +74,20 @@ test('l’ouverture est demandée, une faute est arrêtée et reprise, puis la p
   // Le fou se donne : l'app arrête, dit pourquoi, et rend le coup.
   const lire = () => JSON.parse(boite.get(CLE_PARTIES)!).enCours.london, avant = lire().coups.length;
   await jouer('f4c7'); await passe(200);
-  expect(la('panneau').texte).toContain('Pas ici');
-  await clic('Reprendre mon coup');
+  expect(la('panneau').texte).toContain('Mauvais coup');
+  // La suite se joue sur l'échiquier, un coup à la fois, puis on voit mieux.
+  await clic('Pourquoi');
+  expect(la('question').texte).toContain('Si tu joues Fxc7 (2 sur'); expect(la('panneau').texte).toContain('prennent ton fou en c7');
+  while (bouton('Coup suivant')) await clic('Coup suivant');
+  await clic('Voir mieux'); expect(la('question').texte).toContain('Le meilleur : ');
+  while (bouton('Coup suivant')) await clic('Coup suivant');
+  await clic('Reprendre');
   expect(lire()).toMatchObject({ repris: 1 }); expect(lire().coups).toHaveLength(avant);
-  await clic('Un indice');
+  // Reculer : son coup et la réponse s'effacent.
+  await clic('Reculer'); expect(lire().coups).toHaveLength(avant - 2);
+  await jouer('c1f4'); await passe(800);
+  expect(la('panneau').texte).toContain('le coup de tes leçons'); expect(lire().coups).toHaveLength(avant);
+  await clic('Indice');
   expect(la('panneau').texte).toContain('Joue ');
   render(null, racine as never);
   await montrer(<Partie ctx={ctx()} opening="london" moteur={() => jouet()} hasard={() => 0.9} />);
@@ -121,7 +131,7 @@ test('un pion au bout : on choisit la pièce', async () => {
   expect(la('panneau').texte).toContain('Ton pion arrive au bout');
   racine.tous((n) => n.localName === 'button' && n.attributs['aria-label'] === 'cavalier')[0]!.envoyer('click');
   await passe(300);
-  if (bouton('Le garder')) await clic('Le garder');
+  if (bouton('Garder')) await clic('Garder');
   expect(JSON.parse(boite.get(CLE_PARTIES)!).enCours.london.coups.at(-1).uci).toBe('a7b8n');
 });
 
@@ -133,6 +143,21 @@ test('une faute que la leçon dénonce est refusée avec les mots de la leçon, 
   await montrer(<Partie ctx={{ ...ctx(), p: finir(nouvelle(), 'queens-gambit', 'depart', '2026-12-31') }} opening="queens-gambit" moteur={() => muet} hasard={() => 0.9} />);
   await clic('Reprendre ma partie'); await vi.waitFor(async () => { await import('../src/contenu/queens-gambit/verdicts.json'); }); await passe(200);
   await jouer('e2e3');
-  expect(la('panneau').texte).toContain('Pas ici');
+  expect(la('panneau').texte).toContain('Mauvais coup');
   expect(la('panneau').texte).toContain(CONTENUS['queens-gambit']!.situations.find((s) => s.erreurs?.e3 && s.avant === 'd4 d5 c4 e5 dxe5 d4')!.erreurs!.e3);
+});
+
+test('chaque coup est jugé, même loin dans la partie, et le jugement reste écrit', async () => {
+  const c = new Chess(); for (const s of 'd4 d5 Bf4 a6 e3 b6 Nf3 h6 Bd3 g6 O-O a5 h3 b5 c3 h5 Nbd2 b4 Qe2 bxc3 bxc3 h4 Rab1 g5'.split(' ')) c.move(s);
+  const coups = c.history({ verbose: true }).map((m) => ({ uci: m.lan, san: m.san, perte: 0 }));
+  boite.set(CLE_PARTIES, JSON.stringify({ niveau: 'cache', vues: {}, enCours: { london: { opening: 'london', niveau: 'difficile', cache: true, coups, surprise: null, repris: 0 } } }));
+  await montrer(<Partie ctx={ctx()} opening="london" moteur={() => jouet()} hasard={() => 0.9} />);
+  await clic('Reprendre ma partie');
+  expect(racine.texte).not.toContain('Difficile');
+  await jouer('b1b8'); await passe(200);
+  expect(la('panneau').texte).toMatch(/Mauvais coup|Jouable/);
+  await clic('Garder'); await passe(900);
+  expect(la('panneau').texte).toMatch(/Txb8 : (mauvais coup|jouable)\. Le meilleur était/);
+  await clic('Abandonner'); await clic('Abandonner'); await passe(300);
+  expect(la('fini').texte).toContain('C’était le niveau Difficile'); expect(la('fini').texte).toContain('Tes coups');
 });

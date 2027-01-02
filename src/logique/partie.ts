@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { cle, type Livre, type Page } from './livre.ts';
-import { MAT, type Ligne, type Moteur } from './moteur.ts';
+import { MAT, type Moteur } from './moteur.ts';
 
 /** Un coup de la partie. Les champs de jugement existent seulement pour les coups de l'élève. */
 export interface CoupJoue {
@@ -11,12 +11,10 @@ export interface CoupJoue {
   mieux?: string;
 }
 export const chances = (cp: number): number => 100 / (1 + Math.exp(-0.00368208 * cp));
-/** Au-delà, l'app arrête l'élève pendant l'ouverture. Mesuré sur les exercices : 6 % des bons coups dépassent 12, 98 % des fautes de deux pions aussi. */
-export const TROP = 12;
-/** Au-delà, une faute entre au bilan : 1 % des bons coups. */
-export const GROSSE = 15;
-export const COUPS_AIDES = 10;
-export const PROFONDEUR = 13;
+export type Note = 'excellent' | 'bon' | 'moyen' | 'mauvais';
+/** Limites en points de chances de gain, mesurées contre un Stockfish bien plus fort : à cette profondeur, 88 % des coups presque parfaits passent sans arrêt, et 96 % des grosses fautes sont « mauvais ». */
+export const noter = (perte: number): Note => (perte <= 3 ? 'excellent' : perte <= 7 ? 'bon' : perte <= 12 ? 'moyen' : 'mauvais');
+export const PROFONDEUR = 17;
 
 export const jouerUci = (c: Chess, uci: string) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' });
 export function rejouer(coups: readonly { uci: string }[]): Chess {
@@ -31,9 +29,6 @@ export function attendu(ouverture: string, joues: readonly { san: string }[]): s
   return joues.length < l.length && joues.every((x, i) => x.san === l[i]) ? l[joues.length] : undefined;
 }
 
-/** L'app aide encore : la position est dans les leçons, ou l'élève n'a pas encore joué ses dix premiers coups. */
-export const aide = (joues: readonly CoupJoue[], fen: string, livre: Livre): boolean => joues.length < COUPS_AIDES * 2 || !!livre.get(cle(fen))?.eleve.size;
-
 export type Fin = { issue: 'gagne' | 'perdu' | 'nulle'; raison: string };
 export function finDe(c: Chess, camp: 'w' | 'b'): Fin | null {
   if (c.isCheckmate()) return c.turn() === camp ? { issue: 'perdu', raison: 'Échec et mat : ton roi est pris.' } : { issue: 'gagne', raison: 'Échec et mat. Bravo !' };
@@ -45,20 +40,26 @@ export function finDe(c: Chess, camp: 'w' | 'b'): Fin | null {
 }
 
 /** La valeur d'une position pour celui qui vient de jouer. */
-async function valeurApres(moteur: Moteur, c: Chess): Promise<{ cp: number; suite: string[] }> {
+interface Apres { cp: number; suite: string[] }
+async function valeurApres(moteur: Moteur, c: Chess): Promise<Apres> {
   if (c.isCheckmate()) return { cp: MAT, suite: [] };
   if (c.isDraw()) return { cp: 0, suite: [] };
   const [l] = await moteur.analyser(c.fen(), PROFONDEUR - 1);
-  return { cp: -l!.cp, suite: l!.suite.slice(0, 4) };
+  return { cp: -l!.cp, suite: l!.suite };
 }
-export interface Avis { perte: number; mieux: Ligne; cp: number; meilleur: number; suite: string[] }
+/** Ce que vaut la position après ce coup. */
+export async function voir(moteur: Moteur, avant: Chess, uci: string): Promise<Apres> { const c = new Chess(avant.fen()); jouerUci(c, uci); return valeurApres(moteur, c); }
+/** Le meilleur coup d'une position, et ce qu'elle vaut après lui. */
+export interface Meilleur extends Apres { uci: string }
+export async function chercherMieux(moteur: Moteur, c: Chess): Promise<Meilleur> {
+  const [l] = await moteur.analyser(c.fen(), PROFONDEUR);
+  return { uci: l!.uci, ...await voir(moteur, c, l!.uci) };
+}
+export interface Avis extends Apres { perte: number; mieux: Meilleur }
 /** Compare le coup joué au meilleur, tous deux regardés à la même profondeur : sinon un bon coup peut passer pour une faute. */
-export async function peser(moteur: Moteur, avant: Chess, uci: string, mieux: Ligne): Promise<Avis> {
-  const voir = async (u: string) => { const c = new Chess(avant.fen()); jouerUci(c, u); return valeurApres(moteur, c); };
-  const a = await voir(mieux.uci);
-  if (uci === mieux.uci) return { perte: 0, mieux, cp: a.cp, meilleur: a.cp, suite: a.suite };
-  const b = await voir(uci);
-  return { perte: Math.max(0, chances(a.cp) - chances(b.cp)), mieux, cp: b.cp, meilleur: Math.max(a.cp, b.cp), suite: b.suite };
+export async function peser(moteur: Moteur, avant: Chess, uci: string, mieux: Meilleur): Promise<Avis> {
+  const b = uci === mieux.uci ? mieux : await voir(moteur, avant, uci);
+  return { perte: Math.max(0, chances(mieux.cp) - chances(b.cp)), mieux, cp: b.cp, suite: b.suite };
 }
 
 export interface Bilan {
@@ -66,6 +67,8 @@ export interface Bilan {
   sortie: { numero: number; san: string; par: 'toi' | 'lui' } | null;
   /** Les plus grosses fautes, dans l'ordre de la partie. `i` : rang du coup dans la partie. */
   erreurs: { i: number; coup: CoupJoue }[];
+  /** Combien de coups de chaque sorte. */
+  notes: Record<Note, number>;
   /** Des coups de l'élève n'ont pas pu être regardés. */
   incomplet: boolean;
 }
@@ -75,13 +78,15 @@ export const connu = (p: Page | undefined, san: string): boolean => !!p && (p.el
 export function bilan(joues: readonly CoupJoue[], livre: Livre, camp: 'w' | 'b'): Bilan {
   const c = new Chess();
   let sortie: Bilan['sortie'] = null, incomplet = false;
+  const notes: Record<Note, number> = { excellent: 0, bon: 0, moyen: 0, mauvais: 0 };
   for (const [i, x] of joues.entries()) {
     const toi = c.turn() === camp;
     if (toi && x.perte === undefined) incomplet = true;
+    else if (toi) notes[noter(x.perte!)]++;
     if (!sortie && !connu(livre.get(cle(c.fen())), x.san)) sortie = { numero: Math.floor(i / 2) + 1, san: x.san, par: toi ? 'toi' : 'lui' };
     jouerUci(c, x.uci);
   }
-  const erreurs = joues.flatMap((coup, i) => ((coup.perte ?? 0) >= GROSSE && coup.mieux ? [{ i, coup }] : []))
+  const erreurs = joues.flatMap((coup, i) => (noter(coup.perte ?? 0) === 'mauvais' && coup.mieux ? [{ i, coup }] : []))
     .sort((a, b) => b.coup.perte! - a.coup.perte!).slice(0, 3).sort((a, b) => a.i - b.i);
-  return { sortie, erreurs, incomplet };
+  return { sortie, erreurs, notes, incomplet };
 }

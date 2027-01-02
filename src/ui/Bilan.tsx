@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Livre } from '../logique/livre.ts';
 import type { Moteur } from '../logique/moteur.ts';
 import { enFrancais } from '../logique/notation.ts';
-import { bilan, jouerUci, peser, rejouer, type Bilan } from '../logique/partie.ts';
+import { bilan, jouerUci, noter, peser, rejouer, voir, type Bilan, type Note } from '../logique/partie.ts';
 import { faux, juste, toc } from './bruit.ts';
 import { Cadre } from './Cadre.tsx';
 import { Echiquier } from './Echiquier.tsx';
@@ -14,7 +14,14 @@ const TITRES = { gagne: 'Gagné !', perdu: 'Perdu', nulle: 'Partie nulle' };
 /** « coup 12 : Cf3 » */
 const numero = (i: number) => Math.floor(i / 2) + 1;
 
-export function BilanPartie({ coups, fin, repris, livre, camp, moteur, quitter, rejouer: encore }: Finie & { livre: Livre; camp: 'w' | 'b'; moteur: Moteur; quitter: () => void; rejouer: () => void }) {
+const MOTS: Record<Note, [string, string]> = { excellent: ['excellent', 'excellents'], bon: ['bon', 'bons'], moyen: ['jouable', 'jouables'], mauvais: ['mauvais', 'mauvais'] };
+/** « 14 excellents, 3 bons et 1 mauvais » */
+const compter = (notes: Bilan['notes']): string => {
+  const l = (Object.keys(MOTS) as Note[]).filter((k) => notes[k]).map((k) => `${notes[k]} ${MOTS[k][notes[k] > 1 ? 1 : 0]}`);
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0] ?? 'Aucun coup jugé';
+};
+
+export function BilanPartie({ coups, fin, repris, niveau, livre, camp, moteur, quitter, rejouer: encore }: Finie & { livre: Livre; camp: 'w' | 'b'; moteur: Moteur; quitter: () => void; rejouer: () => void }) {
   const b = useMemo(() => bilan(coups, livre, camp), []), n = b.erreurs.length;
   const [revoir, setRevoir] = useState(false);
   if (revoir) return <Erreurs erreurs={b.erreurs} coups={coups} camp={camp} moteur={moteur} fini={() => setRevoir(false)} />;
@@ -24,12 +31,13 @@ export function BilanPartie({ coups, fin, repris, livre, camp, moteur, quitter, 
       <button class={n ? 'gros pale' : 'gros'} onClick={encore}>Une autre partie</button>
       <button class="gros pale" onClick={quitter}>J’ai fini</button>
     </>}>
-      <p>{fin.raison || 'Tu as abandonné la partie.'}</p>
+      <p>{fin.raison || 'Tu as abandonné la partie.'}{niveau && <> C’était le niveau <strong>{niveau}</strong>.</>}</p>
       <ul class="liste bilan-partie">
         <li class="rangee"><span class="quoi"><strong>L’ouverture</strong><small>{!b.sortie ? 'Toute la partie était dans tes leçons.'
           : b.sortie.par === 'lui' ? `Tu as suivi tes leçons. Au coup ${b.sortie.numero}, il a joué ${enFrancais(b.sortie.san)}, un coup que tu n’as pas vu.`
             : `Au coup ${b.sortie.numero}, tu as joué ${enFrancais(b.sortie.san)}. À partir de là, tu n’étais plus dans tes leçons.`}</small></span></li>
-        <li class="rangee"><span class="quoi"><strong>Tes erreurs</strong><small>{n === 0 ? (b.incomplet ? 'Aucune trouvée.' : 'Aucune grosse erreur.') : n === 1 ? 'Une grosse erreur.' : n < 3 ? `${n} grosses erreurs.` : 'Voici les trois plus grosses.'}{b.incomplet && ' Certains coups n’ont pas pu être vérifiés.'}{repris > 0 && ` Tu as repris ${repris === 1 ? 'un coup' : `${repris} coups`} pendant l’ouverture.`}</small></span></li>
+        <li class="rangee"><span class="quoi"><strong>Tes coups</strong><small>{compter(b.notes)}.{b.incomplet && ' Certains n’ont pas pu être vérifiés.'}{repris > 0 && ` Tu as repris ${repris === 1 ? 'un coup' : `${repris} coups`}.`}</small></span></li>
+        <li class="rangee"><span class="quoi"><strong>Tes erreurs</strong><small>{n === 0 ? (b.incomplet ? 'Aucune trouvée.' : 'Aucune grosse erreur.') : n === 1 ? 'Une grosse erreur.' : b.notes.mauvais <= 3 ? `${n} grosses erreurs.` : 'Voici les trois plus grosses.'}</small></span></li>
       </ul>
     </Fin>
   );
@@ -51,7 +59,7 @@ function Erreurs({ erreurs, coups, camp, moteur, fini }: { erreurs: Bilan['erreu
     const conclure = (bon: boolean) => { if (!vivant.current) return; (bon ? juste : faux)(); setEtat(bon ? 'bon' : 'rate'); };
     if (uci === coup.mieux) conclure(true);
     // Sans moteur, seul le meilleur coup compte.
-    else peser(moteur, avant, uci, { uci: coup.mieux!, cp: 0, suite: [] }).then((a) => conclure(a.perte <= 5), () => conclure(false));
+    else voir(moteur, avant, coup.mieux!).then((m) => peser(moteur, avant, uci, { uci: coup.mieux!, ...m })).then((a) => conclure(noter(a.perte) === 'excellent' || noter(a.perte) === 'bon'), () => conclure(false));
     return true;
   };
   const suivante = () => { if (k + 1 === erreurs.length) return fini(); setK(k + 1); setJoue(null); setEtat('cherche'); };

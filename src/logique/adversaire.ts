@@ -3,6 +3,9 @@ import { MAT } from './moteur.ts';
 
 export const NIVEAUX = ['facile', 'moyen', 'difficile'] as const;
 export type Niveau = (typeof NIVEAUX)[number];
+/** `cache` : un niveau tiré au hasard, révélé au bilan seulement. */
+export type Choix = Niveau | 'cache';
+export const tirerNiveau = (choix: Choix, hasard: () => number): Niveau => (choix === 'cache' ? auHasard(NIVEAUX, hasard) : choix);
 interface Force {
   nom: string; detail: string;
   profondeur: number; lignes: number;
@@ -38,18 +41,13 @@ export function choisirCoup(lignes: readonly Ligne[], niveau: Niveau, hasard: ()
   return auHasard(jouables.filter((l) => haut - l.cp <= f.marge), hasard)?.uci ?? lignes[0]!.uci;
 }
 
-/** Une réponse des leçons : au hasard parmi celles qu'on a le moins vues. */
-export function choisirReponse(sans: readonly string[], fois: (san: string) => number, hasard: () => number): string {
-  const min = Math.min(...sans.map(fois));
-  return auHasard(sans.filter((s) => fois(s) === min), hasard);
-}
-
 /** Un coup raisonnable qui n'est pas dans les leçons, s'il y en a un. */
 export function choisirSurprise(lignes: readonly Ligne[], connus: ReadonlySet<string>, hasard: () => number): string | null {
   const l = lignes.filter((x) => lignes[0]!.cp - x.cp <= 90 && !connus.has(x.uci));
   return l.length ? auHasard(l, hasard).uci : null;
 }
 
-export const PART_SURPRISE = 1 / 3;
+/** La plupart des parties pratiquent les cas des leçons. Une sur cinq en sort. */
+export const PART_SURPRISE = 1 / 5;
 /** À quel coup de l'adversaire (compté après ceux de l'ouverture) la surprise arrive, ou `null`. */
-export const tirerSurprise = (hasard: () => number): number | null => (hasard() < PART_SURPRISE ? Math.floor(hasard() * 4) : null);
+export const tirerSurprise = (hasard: () => number): number | null => (hasard() < PART_SURPRISE ? 1 + Math.floor(hasard() * 4) : null);

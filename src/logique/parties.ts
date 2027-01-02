@@ -1,12 +1,12 @@
-import { NIVEAUX, type Niveau } from './adversaire.ts';
+import { NIVEAUX, type Choix, type Niveau } from './adversaire.ts';
 import { rejouer, type CoupJoue } from './partie.ts';
 
 /** Les parties restent sur l'appareil, à part de la progression : ni les vieilles versions ni le service ne les voient. */
 export const CLE_PARTIES = 'premier-coup:parties';
-export interface EnCours { opening: string; niveau: Niveau; coups: CoupJoue[]; surprise: number | null; repris: number }
+export interface EnCours { opening: string; niveau: Niveau; coups: CoupJoue[]; surprise: number | null; repris: number; /** Le niveau ne se dit pas avant le bilan. */ cache?: boolean }
 export interface Parties {
-  niveau: Niveau;
-  /** Combien de fois chaque réponse des leçons a été jouée, par ouverture. Clé : position et coup. */
+  niveau: Choix;
+  /** Par ouverture, combien de fois chaque cas est sorti (`cas …`), et chaque réponse de l'adversaire (position et coup). */
   vues: Record<string, Record<string, number>>;
   /** Une partie en pause par ouverture. */
   enCours: Record<string, EnCours>;
@@ -19,7 +19,7 @@ function lireEnCours(x: unknown): EnCours | undefined {
   const coups = x.coups as CoupJoue[];
   // Une partie abîmée est oubliée, jamais reprise à moitié.
   try { const h = rejouer(coups).history(); if (coups.some((c, i) => c.san !== h[i])) return undefined; } catch { return undefined; }
-  return { opening: x.opening, niveau: niveau(x.niveau), coups, surprise: Number.isInteger(x.surprise) ? x.surprise as number : null, repris: Number.isInteger(x.repris) ? x.repris as number : 0 };
+  return { opening: x.opening, niveau: niveau(x.niveau), coups, surprise: Number.isInteger(x.surprise) ? x.surprise as number : null, repris: Number.isInteger(x.repris) ? x.repris as number : 0, ...(x.cache === true && { cache: true }) };
 }
 export function chargerParties(s: Storage | null): Parties {
   try {
@@ -27,7 +27,7 @@ export function chargerParties(s: Storage | null): Parties {
     if (!objet(x)) return { niveau: 'facile', vues: {}, enCours: {} };
     const enCours = Object.fromEntries(Object.entries(objet(x.enCours) ? x.enCours : {}).flatMap(([id, e]) => { const l = lireEnCours(e); return l?.opening === id ? [[id, l]] : []; }));
     const vues = Object.fromEntries(Object.entries(objet(x.vues) ? x.vues : {}).filter(([, v]) => objet(v) && Object.values(v).every(Number.isInteger))) as Parties['vues'];
-    return { niveau: niveau(x.niveau), vues, enCours };
+    return { niveau: x.niveau === 'cache' ? 'cache' : niveau(x.niveau), vues, enCours };
   } catch { return { niveau: 'facile', vues: {}, enCours: {} }; }
 }
 export function garderParties(s: Storage | null, p: Parties): void {

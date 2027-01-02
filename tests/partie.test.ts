@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 import { CONTENUS } from '../src/contenu/index.ts';
-import { choisirCoup, choisirReponse, choisirSurprise, tirerSurprise } from '../src/logique/adversaire.ts';
+import { choisirCoup, choisirSurprise, NIVEAUX, tirerNiveau, tirerSurprise } from '../src/logique/adversaire.ts';
 import { position } from '../src/logique/juger.ts';
 import { faireLivre } from '../src/logique/livre.ts';
 import { creerMoteur, lireInfo, MAT, type Ligne, type Moteur, type Ouvrier } from '../src/logique/moteur.ts';
-import { aide, attendu, bilan, chances, finDe, peser, rejouer, type CoupJoue } from '../src/logique/partie.ts';
+import { attendu, bilan, chances, finDe, noter, peser, rejouer, type CoupJoue } from '../src/logique/partie.ts';
 import { chargerParties, CLE_PARTIES, garderParties, noterVue } from '../src/logique/parties.ts';
 
 const suite = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]!; };
@@ -28,7 +28,7 @@ describe('le moteur', () => {
     const m = creerMoteur(() => faux((x, dire) => { vus.push(x); if (x === 'uci') dire('uciok'); if (x.startsWith('go')) { dire('info depth 1 score cp 5 pv e2e4'); dire('bestmove e2e4'); } }));
     const [a, b] = await Promise.all([m.analyser('A', 3), m.analyser('B', 4)]);
     expect([a[0]!.uci, b[0]!.uci]).toEqual(['e2e4', 'e2e4']);
-    expect(vus.filter((x) => /^(position|go)/.test(x))).toEqual(['position fen A', 'go depth 3 movetime 3000', 'position fen B', 'go depth 4 movetime 3000']);
+    expect(vus.filter((x) => /^(position|go)/.test(x))).toEqual(['position fen A', 'go depth 3 movetime 1500', 'position fen B', 'go depth 4 movetime 1500']);
   });
   test('muet : un moteur neuf, puis une erreur, et la suite marche', async () => {
     let n = 0;
@@ -48,12 +48,12 @@ describe('l’adversaire', () => {
     const m = [l('m', MAT - 1), l('b', 30), l('c', -300)];
     expect(choisirCoup(m, 'difficile', suite(0))).toBe('m'); expect(choisirCoup(m, 'facile', suite(0.6))).toBe('m'); expect(choisirCoup(m, 'facile', suite(0.1, 0.9, 0))).toBe('b');
   });
-  test('la réponse la moins vue passe d’abord', () => { expect(choisirReponse(['c5', 'g6', 'Nf6'], (s) => ({ c5: 2, g6: 1, Nf6: 2 })[s]!, suite(0.5))).toBe('g6'); });
+  test('le niveau caché est un des trois', () => { expect([0, 0.5, 0.99].map((x) => tirerNiveau('cache', () => x))).toEqual([...NIVEAUX]); expect(tirerNiveau('moyen', () => 0)).toBe('moyen'); });
   test('la surprise n’est pas dans les leçons, et reste raisonnable', () => {
     expect(choisirSurprise(lignes, new Set(['a']), suite(0.99))).toBe('b');
     expect(choisirSurprise(lignes, new Set(['a', 'b']), suite(0))).toBeNull();
   });
-  test('une partie sur trois', () => { expect(tirerSurprise(suite(0.5))).toBeNull(); expect(tirerSurprise(suite(0.1, 0.99))).toBe(3); });
+  test('une partie sur cinq sort des leçons', () => { expect(tirerSurprise(suite(0.3))).toBeNull(); expect(tirerSurprise(suite(0.1, 0.99))).toBe(4); });
 });
 
 describe('la partie', () => {
@@ -64,10 +64,7 @@ describe('la partie', () => {
     expect(attendu('d4 d5 Bf4', coups('d4 d5 Bf4'))).toBeUndefined();
     expect(attendu('d4 d5 Bf4', coups('d4 Nf6'))).toBeUndefined();
   });
-  test('l’aide s’arrête après dix coups, hors des leçons', () => {
-    expect(aide(coups('a3 a6'), 'x', livre)).toBe(true);
-    expect(aide(Array(20).fill({ uci: '', san: '' }), 'x', livre)).toBe(false);
-  });
+  test('la note d’un coup', () => { expect([0, 3, 7, 12, 13].map(noter)).toEqual(['excellent', 'excellent', 'bon', 'moyen', 'mauvais']); });
   test('les fins', () => {
     const mat = position('f3 e5 g4 Qh4#');
     expect(finDe(mat, 'w')!.issue).toBe('perdu'); expect(finDe(mat, 'b')!.issue).toBe('gagne');
@@ -90,7 +87,7 @@ describe('la partie', () => {
     [[0, 0], [2, 0], [4, 20], [6, 50], [8, 16], [10, 30]].forEach(([i, p]) => { j[i!] = { ...j[i!]!, perte: p!, mieux: 'e2e3' }; });
     const b = bilan(j, livre, 'w');
     expect(b.sortie).toEqual({ numero: 2, san: 'h5', par: 'lui' });
-    expect(b.erreurs.map((e) => e.i)).toEqual([4, 6, 10]); expect(b.incomplet).toBe(false);
+    expect(b.erreurs.map((e) => e.i)).toEqual([4, 6, 10]); expect(b.notes).toEqual({ excellent: 2, bon: 0, moyen: 0, mauvais: 4 }); expect(b.incomplet).toBe(false);
     delete j[2]!.perte; expect(bilan(j, livre, 'w').incomplet).toBe(true);
   });
 });
@@ -98,7 +95,7 @@ describe('la partie', () => {
 describe('la mémoire des parties', () => {
   const boite = (v?: string) => { const m = new Map(v ? [[CLE_PARTIES, v]] : []); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, x: string) => { m.set(k, x); } } as unknown as Storage; };
   test('aller-retour', () => {
-    const s = boite(), p = noterVue({ niveau: 'moyen', vues: {}, enCours: { london: { opening: 'london', niveau: 'moyen', coups: coups('d4 d5'), surprise: 2, repris: 1 }, slav: { opening: 'slav', niveau: 'facile', coups: coups('d4'), surprise: null, repris: 0 } } }, 'london', 'k c5');
+    const s = boite(), p = noterVue({ niveau: 'moyen', vues: {}, enCours: { london: { opening: 'london', niveau: 'moyen', coups: coups('d4 d5'), surprise: 2, repris: 1, cache: true }, slav: { opening: 'slav', niveau: 'facile', coups: coups('d4'), surprise: null, repris: 0 } } }, 'london', 'k c5');
     garderParties(s, p); expect(chargerParties(s)).toEqual(p);
   });
   test.each(['', '{', '[]', '{"niveau":"x","vues":{"london":3}}', '{"enCours":{"london":{"opening":"london","coups":[{"uci":"e2e5","san":"e5"}]}}}'])('abîmée : %s', (v) => {

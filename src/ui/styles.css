@@ -368,3 +368,16 @@ p.note, .identite, .deux li { display: grid; gap: 2px; }
 .promotion .gros { width: 100%; padding: 6px; }
 .promotion .piece { position: static; width: 44px; height: 44px; }
 .bilan-partie { width: 100%; text-align: left; }
+.doux { color: var(--doux); }
+/* Ce que valait ton dernier coup, pendant que tu penses au suivant */
+.etape .souvenir { --c: var(--juste); color: var(--c); font-weight: 600; }
+.etape .souvenir.moyen { --c: var(--presque); } .etape .souvenir.mauvais { --c: var(--faux); }
+.souvenir strong { font-weight: 750; }
+/* La suite d'un coup, jouée sur l'échiquier */
+.suite-coups { display: grid; gap: 6px; }
+.suite-coups .coups { margin: 0 0 0 -9px; font-size: 17px; gap: 2px; }
+.suite-coups .coups li { padding: 1px 8px; }
+/* Trois choix côte à côte, même sur un petit téléphone */
+.actions .court { padding-inline: 12px; }
+@media (max-width: 374px) { .actions:has(.court) { gap: 6px; } .actions .court { padding-inline: 8px; font-size: 16px; } }
+@media (max-width: 339px) { .actions .court { font-size: 15px; } }

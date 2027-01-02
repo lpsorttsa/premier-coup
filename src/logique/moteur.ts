@@ -15,7 +15,7 @@ export interface Ouvrier { postMessage: (m: string) => void; onmessage: ((e: { d
 
 export const MAT = 10000;
 /** Sur un appareil lent, il répond avec ce qu'il a trouvé au lieu de dépasser la limite. */
-const TEMPS = 3000;
+const TEMPS = 1500;
 /** « info … multipv 2 score cp 31 … pv e2e4 e7e5 » → rang et ligne. */
 export function lireInfo(texte: string): { rang: number; ligne: Ligne } | null {
   const s = / score (cp|mate) (-?\d+)/.exec(texte), pv = / pv (.+)$/.exec(texte);
