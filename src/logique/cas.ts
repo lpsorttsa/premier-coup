@@ -5,7 +5,7 @@ import { trame } from './lecon.ts';
 import { cle, type Livre } from './livre.ts';
 
 /** Un cas à pratiquer : une position des leçons où c'est à l'élève de jouer. */
-export interface Cas { id: string; lecon: string | null }
+export interface Cas { id: string; lecon: string | null; /** Les leçons qui finissent ici : y arriver, c'est les avoir toutes rejouées. */ fins?: string[] }
 export interface Plan {
   /** Le cas posé sur cette position. */
   ici: ReadonlyMap<string, Cas>;
@@ -13,6 +13,8 @@ export interface Plan {
   coups: ReadonlyMap<string, ReadonlyMap<string, string>>;
   /** Tous les cas qu'une partie peut montrer. */
   tous: readonly Cas[];
+  /** À l'élève de jouer, mais aucune leçon ne dit quoi : seul un exercice passe par là. */
+  flou: ReadonlySet<string>;
   camp: 'w' | 'b';
 }
 
@@ -20,32 +22,36 @@ export interface Plan {
 export function faireCas({ chapitres, situations }: { chapitres: readonly Chapitre[]; situations: readonly Situation[] }, livre: Livre, camp: 'w' | 'b'): Plan {
   const ici = new Map<string, Cas>(), poser = (fen: string, c: Cas) => { if (!ici.has(cle(fen))) ici.set(cle(fen), c); };
   for (const s of situations) poser(position(s.avant).fen(), { id: s.id, lecon: chapitres.find((c) => c.exercices.includes(s.id))?.id ?? null });
-  // La fin de chaque leçon : y arriver, c'est l'avoir toute rejouée.
-  for (const ch of chapitres) { const fin = trame(ch).plis.filter((p) => p.fen.split(' ')[1] === camp).at(-1); if (fin) poser(fin.fen, { id: `lecon-${ch.id}`, lecon: ch.id }); }
-  const coups = new Map<string, Map<string, string>>();
+  for (const ch of chapitres) { const fin = trame(ch).plis.filter((p) => p.fen.split(' ')[1] === camp).at(-1); if (fin) { const deja = ici.get(cle(fin.fen)); ici.set(cle(fin.fen), { id: deja?.id ?? `lecon-${ch.id}`, lecon: ch.id, fins: [...deja?.fins ?? [], ch.id] }); } }
+  const coups = new Map<string, Map<string, string>>(), flou = new Set<string>();
   for (const [k, p] of livre) {
     const c = new Chess(`${k} 0 1`);
+    if (c.turn() === camp && !p.eleve.size) flou.add(k);
     coups.set(k, new Map([...c.turn() !== camp ? p.adverse.keys() : p.eleve.size ? p.eleve.keys() : p.vus].map((san) => { c.move(san); const f = cle(c.fen()); c.undo(); return [san, f]; })));
   }
   const tous: Cas[] = [], faits = new Set<string>(), pile = [cle(new Chess().fen())];
   while (pile.length) { const k = pile.pop()!; if (faits.has(k)) continue; faits.add(k); const x = ici.get(k); if (x) tous.push(x); pile.push(...coups.get(k)?.values() ?? []); }
-  return { ici, coups, tous, camp };
+  return { ici, coups, tous, flou, camp };
 }
+
+/** Ce que vaut la fin d'une leçon, comparée à un exercice. Mesuré : à 16, une London montre presque ses dix leçons en dix parties ; à 1, il en manque une. */
+const POIDS = 16;
 
 /**
  * La prochaine réponse de l'adversaire : celle qui peut encore montrer le plus de cas peu vus.
  * À force d'être jouée, une réponse laisse sa place : si l'élève évite un cas, on ne s'entête pas.
+ * Les leçons elles-mêmes comptent plus que leurs exercices, et celle de la dernière partie attend son tour.
  * `vu` : combien de fois un cas est sorti. `joue` : combien de fois cette réponse a été jouée ici.
  */
-export function viser(fen: string, plan: Plan, vu: (cas: string) => number, joue: (san: string) => number, faite: (lecon: string) => boolean, hasard: () => number): string {
+export function viser(fen: string, plan: Plan, vu: (cas: string) => number, joue: (san: string) => number, faite: (lecon: string) => boolean, derniere: string | undefined, hasard: () => number): string {
   const memoire = new Map<string, number>();
   const valeur = (k: string): number => {
     const deja = memoire.get(k); if (deja !== undefined) return deja;
     memoire.set(k, 0); // une position qui revient ne compte pas deux fois
     const cas = plan.ici.get(k), suites = [...plan.coups.get(k)?.values() ?? []].map(valeur);
     // Les leçons finies passent d'abord ; les autres arrivent quand leurs cas sont déjà sortis.
-    const propre = cas ? (cas.lecon === null || faite(cas.lecon) ? 1 : 0.3) * 0.25 ** vu(cas.id) : 0;
-    const apres = !suites.length ? 0 : k.split(' ')[1] === plan.camp ? suites.reduce((a, b) => a + b, 0) / suites.length : Math.max(...suites);
+    const propre = cas ? (cas.lecon === null || faite(cas.lecon) ? 1 : 0.05) * (cas.fins ? POIDS : 1) * (cas.lecon !== null && cas.lecon === derniere ? 0.2 : 1) * 0.25 ** vu(cas.id) : 0;
+    const apres = !suites.length ? 0 : k.split(' ')[1] === plan.camp ? suites.reduce((a, b) => a + b, 0) / suites.length * (plan.flou.has(k) ? 0.1 : 1) : Math.max(...suites);
     memoire.set(k, propre + apres);
     return propre + apres;
   };

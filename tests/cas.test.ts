@@ -15,30 +15,37 @@ describe('les cas', () => {
     const camp = o.camp === 'blancs' ? 'w' : 'b', contenu = CONTENUS[o.id]!, livre = faireLivre(contenu, camp), plan = faireCas(contenu, livre, camp), hasard = des();
     const fois = new Map<string, number>(), vus = new Set<string>(), plus = (k: string) => fois.set(k, (fois.get(k) ?? 0) + 1);
     expect(plan.tous.length).toBeGreaterThan(50);
-    let avant20 = 0;
+    let avant20 = 0, derniere: string | undefined, repetees = 0;
+    const fins10 = new Set<string>();
     for (let partie = 0; partie < 120; partie++) {
       const c = new Chess();
+      let lecon: string | undefined;
       for (;;) {
         const p = livre.get(cle(c.fen()));
         if (c.turn() === camp) {
-          const cas = plan.ici.get(cle(c.fen())); if (cas) { vus.add(cas.id); plus(cas.id); }
+          const cas = plan.ici.get(cle(c.fen())); if (cas) { vus.add(cas.id); plus(cas.id); lecon = cas.lecon ?? lecon; if (partie < 10) for (const f of cas.fins ?? []) fins10.add(f); }
           const du = attendu(o.coups, c.history().map((san) => ({ san }))), l = du ? [du] : [...p?.eleve.size ? p.eleve.keys() : p?.vus ?? []]; if (!l.length) break;
           c.move(l[hasard() < 0.75 ? 0 : Math.floor(hasard() * l.length)]!); // surtout le coup enseigné, parfois un autre bon coup
         } else {
           if (!p?.adverse.size) break;
-          const k = cle(c.fen()), san = viser(c.fen(), plan, (x) => fois.get(x) ?? 0, (x) => fois.get(`${k} ${x}`) ?? 0, () => true, hasard);
+          const k = cle(c.fen()), san = viser(c.fen(), plan, (x) => fois.get(x) ?? 0, (x) => fois.get(`${k} ${x}`) ?? 0, () => true, derniere, hasard);
           plus(`${k} ${san}`); c.move(san);
         }
       }
+      if (lecon === derniere && partie < 20) repetees++;
+      derniere = lecon ?? derniere;
       if (partie === 19) avant20 = vus.size;
     }
+    // Les leçons principales arrivent vite, et jamais la même deux fois de suite, ou presque.
+    expect(fins10.size).toBeGreaterThanOrEqual(contenu.chapitres.length / 2);
+    expect(repetees).toBeLessThanOrEqual(2);
     expect(avant20).toBeGreaterThan(plan.tous.length * 0.4);
     expect(vus.size).toBeGreaterThan(plan.tous.length * 0.8);
   });
   test('les leçons finies d’abord, puis les autres', () => {
     const contenu = CONTENUS.london!, plan = faireCas(contenu, faireLivre(contenu, 'w'), 'w'), c = new Chess();
     for (const s of 'd4 d5 Bf4'.split(' ')) c.move(s);
-    const v = (vu: (k: string) => number) => viser(c.fen(), plan, vu, () => 0, (l) => l === 'c5', () => 0.5);
+    const v = (vu: (k: string) => number) => viser(c.fen(), plan, vu, () => 0, (l) => l === 'c5', undefined, () => 0.5);
     expect(v(() => 0)).toBe('c5');
     expect(v((k) => (/c5/.test(k) ? 3 : 0))).not.toBe('c5');
   });

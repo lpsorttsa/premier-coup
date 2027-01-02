@@ -41,13 +41,13 @@ export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Mat
   const garder = (f: (p: Parties) => Parties) => setParties((p) => { const q = f(p); garderParties(stockage(), q); return q; });
   const quitter = () => ctx.aller(`#/${opening}`);
   const commencer = (e: EnCours) => { moteur.current ??= ouvrir(); setFinie(null); setJeu(e); };
-  const neuve = (choix: Choix): EnCours => ({ opening, niveau: tirerNiveau(choix, hasard), coups: [], surprise: tirerSurprise(hasard), repris: 0, ...(choix === 'cache' && { cache: true }) });
+  const neuve = (choix: Choix): EnCours => ({ opening, niveau: tirerNiveau(choix, hasard), coups: [], surprise: tirerSurprise(hasard), repris: 0, ...(choix === 'cache' && { cache: true }), ...(parties.derniere[opening] && { derniere: parties.derniere[opening] }) });
   const sans = (p: Parties): Parties => { const { [opening]: _, ...enCours } = p.enCours; return { ...p, enCours }; };
 
   if (finie) return <BilanPartie {...finie} livre={livre} camp={camp} moteur={moteur.current!} quitter={quitter} rejouer={() => commencer(neuve(parties.niveau))} />;
   if (jeu) return (
     <Jeu ctx={ctx} depart={jeu} livre={livre} plan={plan} camp={camp} moteur={moteur.current!} hasard={hasard} quitter={quitter}
-      fois={(k) => parties.vues[opening]?.[k] ?? 0} vue={(k) => garder((p) => noterVue(p, opening, k))}
+      fois={(k) => parties.vues[opening]?.[k] ?? 0} vue={(k, lecon) => garder((p) => { const q = noterVue(p, opening, k); return lecon ? { ...q, derniere: { ...q.derniere, [opening]: lecon } } : q; })}
       garder={(enCours) => garder((p) => ({ ...p, enCours: { ...p.enCours, [opening]: enCours } }))}
       finir={(f) => { garder(sans); setJeu(null); setFinie(f); }} />
   );
@@ -93,7 +93,7 @@ const SIGNES: Record<Essai['note'], 'coche' | 'presque' | 'croix'> = { bon: 'coc
 
 function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder, finir, quitter }: {
   ctx: Ctx; depart: EnCours; livre: Livre; plan: Plan; camp: 'w' | 'b'; moteur: Moteur; hasard: () => number;
-  fois: (cle: string) => number; vue: (cle: string) => void; garder: (e: EnCours) => void; finir: (f: Finie) => void; quitter: () => void;
+  fois: (cle: string) => number; vue: (cle: string, lecon?: string | null) => void; garder: (e: EnCours) => void; finir: (f: Finie) => void; quitter: () => void;
 }) {
   const info = OPENINGS.find((o) => o.id === depart.opening)!, chapitres = CONTENUS[depart.opening]!.chapitres;
   const partie = useRef<EnCours>({ ...depart, coups: depart.coups.map((x) => ({ ...x })) });
@@ -151,7 +151,7 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
       partie.current.surprise = null;
     }
     if (!uci && connus.length) {
-      const san = viser(fen, plan, (k) => fois(`cas ${k}`), (x) => fois(`${cle(fen)} ${x}`), (l) => estFait(ctx.p, depart.opening, l), hasard);
+      const san = viser(fen, plan, (k) => fois(`cas ${k}`), (x) => fois(`${cle(fen)} ${x}`), (l) => estFait(ctx.p, depart.opening, l), partie.current.derniere, hasard);
       uci = vers(c, san);
       vue(`${cle(fen)} ${san}`);
       const lecon = chapitres.find((x) => x.id === page!.adverse.get(san));
@@ -177,13 +177,16 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
     if (c.turn() !== camp) { setPhase('lui'); suivre(repondre); return; }
     setPhase('toi');
     const cas = plan.ici.get(cle(fen));
-    if (cas && !casVus.current.has(cas.id)) { casVus.current.add(cas.id); vue(`cas ${cas.id}`); }
+    if (cas && !casVus.current.has(cas.id)) { casVus.current.add(cas.id); vue(`cas ${cas.id}`, cas.lecon); }
     penser();
   }, [tour]);
   useEffect(() => {
     const cible = phase === 'toi' ? zone.current?.closest('main')?.querySelector<HTMLElement>('.echiquier') : ['avis', 'suite', 'promotion', 'abandon', 'panne'].includes(phase) ? bouton.current : null;
     cible?.focus({ preventScroll: true });
   }, [phase, tour, film?.mieux]);
+
+  /** Le coup que l'indice vient de montrer : deux calculs du moteur peuvent différer un peu, et l'app ne se contredit pas. */
+  const indique = useRef('');
 
   const essayer = async (uci: string) => {
     const san = jouerUci(rejouer(coups), uci).san;
@@ -210,7 +213,8 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
       if (note === 'mauvais' || note === 'moyen') ecrit = ex.erreurs?.[san] ?? '';
     }
     const coup: CoupJoue = { uci, san, perte, mieux: le.uci };
-    if (note === 'excellent') return ajouter(coup);
+    // Un bon coup qui mène à un cas de ses leçons ne l'arrête pas, ni celui de l'indice.
+    if (note === 'excellent' || indique.current === `${cle(fen)} ${uci}` || (note === 'bon' && connu(page, san))) return ajouter(coup);
     const sienne = derouler(avant, uci, suite, cp, le.cp);
     if (note !== 'bon') faux();
     setEssai({ coup, note, sienne, texte: ecrit || (note === 'bon' ? 'Il y a encore un peu mieux ici.' : sienne.conclusion + (note === 'moyen' && sienne.conclusion.startsWith('La position') ? ' Tu pouvais avoir mieux.' : '')), mieux: () => derouler(avant, le.uci, le.suite, le.cp, le.cp) });
@@ -232,10 +236,12 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
   /** Revient avant son dernier coup : la réponse de l'adversaire s'efface aussi. */
   const reculer = () => { partie.current.repris++; coups.splice(sien); setMot(null); setPhase('toi'); changer(); };
   const indice = () => suivre(async () => {
-    const [san, raison] = requis ? [requis, ''] : [...page?.eleve ?? []][0] ?? [null, ''];
+    let [san, raison]: readonly [string | null, string] = requis ? [requis, ''] : [...page?.eleve ?? []][0] ?? [null, ''];
+    // Un coup vu en exercice seulement : on le propose s'il est bon.
+    for (const s of san ? [] : page?.vus ?? []) if (['excellent', 'bon'].includes(noter((await peser(moteur, c, vers(c, s), await mieux.current!)).perte))) { san = s; raison = ''; break; }
     const uci = san ? vers(c, san) : (await mieux.current!).uci;
     if (!vivant.current || partie.current.coups.length !== n) return;
-    setFleche(uci);
+    setFleche(uci); indique.current = `${cle(fen)} ${uci}`;
     setMot({ titre: `Joue ${enFrancais(jouerUci(rejouer(coups), uci).san)}`, texte: raison || (san ? 'C’est le coup de tes leçons.' : 'C’est le meilleur coup ici.') });
   });
   const reessayer = () => { setEssaye(null); if (c.turn() === camp) { setPhase('toi'); penser(); } else { setPhase('lui'); suivre(repondre); } };
@@ -251,6 +257,8 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
     return { note, nom: enFrancais(x.san), texte: `${MOTS[note]}. Le meilleur était ${enFrancais(jouerUci(rejouer(coups.slice(0, i)), x.mieux!).san)}.` };
   }, [tour]);
 
+  /** La position est dans une leçon ou un exercice, ou le dernier coup d'une leçon vient d'y mener. Un autre ordre de coups compte aussi. */
+  const dedans = useMemo(() => !!page || (n > 0 && connu(livre.get(cle(rejouer(coups.slice(0, -1)).fen())), coups.at(-1)!.san)), [tour]);
   const dernier = coups.at(-1), etape = film?.suite.etapes[film.k], bout = !!film && film.k === film.suite.etapes.length - 1;
   const montre = essaye ? (() => { const q = rejouer(coups); jouerUci(q, essaye); return q; })() : c;
   const question = phase === 'finie' ? 'La partie est finie.' : phase === 'lui' ? 'Il réfléchit…' : phase === 'juge' ? 'Je regarde ton coup…'
@@ -259,7 +267,7 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
         : dernier ? `Il joue ${enFrancais(dernier.san)}. À toi.` : `À toi, avec les ${camp === 'w' ? 'Blancs' : 'Noirs'}.`;
 
   return (
-    <Cadre titre={`Coup ${Math.floor(n / 2) + 1}`} quitter={quitter} question={question} repondu={phase === 'avis' || phase === 'suite'}
+    <Cadre titre={`Coup ${Math.floor(n / 2) + 1}`} etiquette={{ texte: dedans ? 'Dans tes leçons' : 'Hors leçons', plein: dedans }} quitter={quitter} question={question} repondu={phase === 'avis' || phase === 'suite'}
       plateau={<Echiquier retourne={camp === 'b'} fen={etape?.fen ?? montre.fen()} dernierCoup={etape?.uci ?? essaye ?? dernier?.uci} bloque={phase !== 'toi'} onCoup={jouer} fleches={etape ? [etape.uci] : fleche ? [fleche] : undefined} />}
       panneau={
         phase === 'panne' ? <div class="etape" ref={zone}><h2>L’adversaire ne répond plus</h2><p>Ta partie est gardée. Réessaie, ou reviens plus tard.</p></div>

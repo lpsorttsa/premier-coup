@@ -22,7 +22,7 @@ interface Matiere { chapitres: readonly Chapitre[]; situations: readonly Situati
 /**
  * Le livre d'une ouverture, tiré de ses leçons et de ses exercices.
  * `avant` d'un exercice peut contenir une faute de l'élève (on lui apprend à s'en sortir) :
- * seuls les coups montrés comme bons entrent du côté `eleve`, les autres dans `vus`.
+ * ses coups entrent seulement dans `vus`. `avant` d'une leçon, lui, est le chemin enseigné.
  */
 export function faireLivre({ chapitres, situations }: Matiere, camp: 'w' | 'b'): Livre {
   const livre: Livre = new Map();
@@ -32,11 +32,11 @@ export function faireLivre({ chapitres, situations }: Matiere, camp: 'w' | 'b'):
     return p;
   };
   /** Rejoue `avant` : ce que l'élève y a vu, et les réponses de l'adversaire. */
-  const reponses = (avant: string, lecon: string | null) => {
+  const reponses = (avant: string, lecon: string | null, enseigne: boolean) => {
     const c = position('');
     for (const san of avant.split(' ').filter(Boolean)) {
       const fen = c.fen(), m = c.move(san);
-      if (m.color === camp) page(fen).vus.add(m.san);
+      if (m.color === camp) { page(fen).vus.add(m.san); if (enseigne && !page(fen).eleve.has(m.san)) page(fen).eleve.set(m.san, ''); }
       else if (!page(fen).adverse.get(m.san)) page(fen).adverse.set(m.san, lecon);
     }
   };
@@ -45,7 +45,7 @@ export function faireLivre({ chapitres, situations }: Matiere, camp: 'w' | 'b'):
     const e = ch.epilogue?.piege ? undefined : trameEpilogue(ch);
     if (e) suites.push({ ...e, camp, avant: ch.epilogue!.avant });
     for (const t of suites) {
-      reponses(t.avant, ch.id);
+      reponses(t.avant, ch.id, true);
       let fen = t.depart;
       for (const p of t.plis) {
         const p0 = page(fen);
@@ -56,7 +56,7 @@ export function faireLivre({ chapitres, situations }: Matiere, camp: 'w' | 'b'):
     }
   }
   for (const s of situations) {
-    reponses(s.avant, chapitres.find((c) => c.exercices.includes(s.id))?.id ?? null);
+    reponses(s.avant, chapitres.find((c) => c.exercices.includes(s.id))?.id ?? null, false);
     const c = position(s.avant), p = page(c.fen());
     p.exercice ??= s;
     s.idee.forEach((san, i) => { p.eleve.set(c.move(san).san, (i && s.aussi?.[san]) || s.pourquoi); c.undo(); });

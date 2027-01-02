@@ -95,11 +95,11 @@ describe('la partie', () => {
 describe('la mémoire des parties', () => {
   const boite = (v?: string) => { const m = new Map(v ? [[CLE_PARTIES, v]] : []); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, x: string) => { m.set(k, x); } } as unknown as Storage; };
   test('aller-retour', () => {
-    const s = boite(), p = noterVue({ niveau: 'moyen', vues: {}, enCours: { london: { opening: 'london', niveau: 'moyen', coups: coups('d4 d5'), surprise: 2, repris: 1, cache: true }, slav: { opening: 'slav', niveau: 'facile', coups: coups('d4'), surprise: null, repris: 0 } } }, 'london', 'k c5');
+    const s = boite(), p = noterVue({ niveau: 'moyen', vues: {}, derniere: { london: 'c5' }, enCours: { london: { opening: 'london', niveau: 'moyen', coups: coups('d4 d5'), surprise: 2, repris: 1, cache: true, derniere: 'g6' }, slav: { opening: 'slav', niveau: 'facile', coups: coups('d4'), surprise: null, repris: 0 } } }, 'london', 'k c5');
     garderParties(s, p); expect(chargerParties(s)).toEqual(p);
   });
   test.each(['', '{', '[]', '{"niveau":"x","vues":{"london":3}}', '{"enCours":{"london":{"opening":"london","coups":[{"uci":"e2e5","san":"e5"}]}}}'])('abîmée : %s', (v) => {
-    expect(chargerParties(boite(v))).toEqual({ niveau: 'facile', vues: {}, enCours: {} });
+    expect(chargerParties(boite(v))).toEqual({ niveau: 'facile', vues: {}, derniere: {}, enCours: {} });
   });
   test('rejouer refait la même partie', () => { expect(rejouer(coups('e4 e5 Nf3')).fen()).toBe(position('e4 e5 Nf3').fen()); });
 });

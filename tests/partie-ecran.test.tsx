@@ -161,3 +161,35 @@ test('chaque coup est jugé, même loin dans la partie, et le jugement reste éc
   await clic('Abandonner'); await clic('Abandonner'); await passe(300);
   expect(la('fini').texte).toContain('C’était le niveau Difficile'); expect(la('fini').texte).toContain('Tes coups');
 });
+
+test('une étiquette dit toujours si la position est dans les leçons', async () => {
+  const ouvrir = async (sans: string) => {
+    render(null, racine as never);
+    const c = new Chess(); for (const s of sans.split(' ')) c.move(s);
+    boite.set(CLE_PARTIES, JSON.stringify({ niveau: 'facile', vues: {}, enCours: { london: { opening: 'london', niveau: 'facile', coups: c.history({ verbose: true }).map((m) => ({ uci: m.lan, san: m.san, perte: 0 })), surprise: null, repris: 0 } } }));
+    await montrer(<Partie ctx={ctx()} opening="london" moteur={() => jouet()} hasard={() => 0.9} />);
+    await clic('Reprendre ma partie');
+  };
+  await ouvrir('d4 Nf6 Bf4 g6'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+  // La position de la capture du user : d5 et g6 ensemble.
+  await ouvrir('d4 d5 Bf4 Nf6 e3 g6 Nf3 Nfd7'); expect(la('etiquette').texte).toBe('Hors leçons');
+  await clic('Reculer'); await clic('Reculer'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+  // Un autre ordre de coups, la même position.
+  await ouvrir('d4 Nf6 Bf4 d5 e3 e6'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+});
+
+test('le coup que l’indice montre n’est jamais arrêté ensuite', async () => {
+  // Au deuxième calcul du même coup, le moteur le trouve un peu moins bon : il changeait d'avis juste après l'indice.
+  let dur = false;
+  const base = jouet(), moteur: Moteur = { ...base, analyser: async (f, p, l) => { const r = await base.analyser(f, p, l); return dur && f.includes(' b ') ? r.map((x) => ({ ...x, cp: x.cp + 200 })) : r; } };
+  boite.clear();
+  boite.set(CLE_PARTIES, JSON.stringify({ niveau: 'facile', vues: {}, enCours: { london: { opening: 'london', niveau: 'facile', coups: [{ uci: 'd2d4', san: 'd4', perte: 0 }, { uci: 'g7g6', san: 'g6' }], surprise: null, repris: 0 } } }));
+  render(null, racine as never);
+  await montrer(<Partie ctx={ctx()} opening="london" moteur={() => moteur} hasard={() => 0.9} />);
+  await clic('Reprendre ma partie');
+  await clic('Indice'); expect(racine.texte).toContain('Joue Ff4');
+  dur = true;
+  await jouer('c1f4'); await passe(200);
+  expect(racine.texte).not.toContain('Tu veux jouer');
+  expect(JSON.parse(boite.get(CLE_PARTIES)!).enCours.london.coups[2].san).toBe('Bf4');
+});
