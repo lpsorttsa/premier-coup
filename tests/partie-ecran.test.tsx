@@ -170,12 +170,12 @@ test('une étiquette dit toujours si la position est dans les leçons', async ()
     await montrer(<Partie ctx={ctx()} opening="london" moteur={() => jouet()} hasard={() => 0.9} />);
     await clic('Reprendre ma partie');
   };
-  await ouvrir('d4 Nf6 Bf4 g6'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+  await ouvrir('d4 Nf6 Bf4 g6'); expect(la('pastille').texte).toBe('Dans tes leçons');
   // La position de la capture du user : d5 et g6 ensemble.
-  await ouvrir('d4 d5 Bf4 Nf6 e3 g6 Nf3 Nfd7'); expect(la('etiquette').texte).toBe('Hors leçons');
-  await clic('Reculer'); await clic('Reculer'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+  await ouvrir('d4 d5 Bf4 Nf6 e3 g6 Nf3 Nfd7'); expect(la('pastille').texte).toBe('Hors leçons');
+  await clic('Reculer'); await clic('Reculer'); expect(la('pastille').texte).toBe('Dans tes leçons');
   // Un autre ordre de coups, la même position.
-  await ouvrir('d4 Nf6 Bf4 d5 e3 e6'); expect(la('etiquette').texte).toBe('Dans tes leçons');
+  await ouvrir('d4 Nf6 Bf4 d5 e3 e6'); expect(la('pastille').texte).toBe('Dans tes leçons');
 });
 
 test('le coup que l’indice montre n’est jamais arrêté ensuite', async () => {
@@ -192,4 +192,20 @@ test('le coup que l’indice montre n’est jamais arrêté ensuite', async () =
   await jouer('c1f4'); await passe(200);
   expect(racine.texte).not.toContain('Tu veux jouer');
   expect(JSON.parse(boite.get(CLE_PARTIES)!).enCours.london.coups[2].san).toBe('Bf4');
+});
+
+test('une partie vers la leçon choisie : il y va, et on le dit quand on s’en éloigne', async () => {
+  boite.clear();
+  const q = finir(p, 'london', 'qb6', '2026-12-31');
+  render(null, racine as never);
+  await montrer(<Partie ctx={{ ...ctx(), p: q }} opening="london" vise="qb6" moteur={() => jouet()} hasard={() => 0.05} />);
+  expect(racine.texte).toContain('L’adversaire va vers ta leçon « Il joue Db6 »');
+  await clic('Commencer');
+  const lire = () => JSON.parse(boite.get(CLE_PARTIES)!).enCours.london;
+  await jouer('d2d4'); await passe(800); await jouer('c1f4'); await passe(800);
+  // Aucune surprise, même quand le hasard en voudrait une.
+  expect(lire()).toMatchObject({ vise: 'qb6', surprise: null });
+  expect(racine.texte).not.toContain('On s’éloigne');
+  await jouer('h2h3'); await passe(200); if (bouton('Garder')) await clic('Garder'); await passe(900);
+  expect(la('panneau').texte).toContain('On s’éloigne de « Il joue Db6 »');
 });

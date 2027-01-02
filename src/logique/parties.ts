@@ -3,7 +3,7 @@ import { rejouer, type CoupJoue } from './partie.ts';
 
 /** Les parties restent sur l'appareil, à part de la progression : ni les vieilles versions ni le service ne les voient. */
 export const CLE_PARTIES = 'premier-coup:parties';
-export interface EnCours { opening: string; niveau: Niveau; coups: CoupJoue[]; surprise: number | null; repris: number; /** Le niveau ne se dit pas avant le bilan. */ cache?: boolean; /** La leçon de la partie d'avant : elle attend son tour. */ derniere?: string }
+export interface EnCours { opening: string; niveau: Niveau; coups: CoupJoue[]; surprise: number | null; repris: number; /** Le niveau ne se dit pas avant le bilan. */ cache?: boolean; /** La leçon de la partie d'avant : elle attend son tour. */ derniere?: string; /** La leçon que l'élève a choisi de jouer. */ vise?: string }
 export interface Parties {
   niveau: Choix;
   /** Par ouverture, combien de fois chaque cas est sorti (`cas …`), et chaque réponse de l'adversaire (position et coup). */
@@ -21,7 +21,7 @@ function lireEnCours(x: unknown): EnCours | undefined {
   const coups = x.coups as CoupJoue[];
   // Une partie abîmée est oubliée, jamais reprise à moitié.
   try { const h = rejouer(coups).history(); if (coups.some((c, i) => c.san !== h[i])) return undefined; } catch { return undefined; }
-  return { opening: x.opening, niveau: niveau(x.niveau), coups, surprise: Number.isInteger(x.surprise) ? x.surprise as number : null, repris: Number.isInteger(x.repris) ? x.repris as number : 0, ...(x.cache === true && { cache: true }), ...(typeof x.derniere === 'string' && { derniere: x.derniere }) };
+  return { opening: x.opening, niveau: niveau(x.niveau), coups, surprise: Number.isInteger(x.surprise) ? x.surprise as number : null, repris: Number.isInteger(x.repris) ? x.repris as number : 0, ...(x.cache === true && { cache: true }), ...(typeof x.derniere === 'string' && { derniere: x.derniere }), ...(typeof x.vise === 'string' && { vise: x.vise }) };
 }
 export function chargerParties(s: Storage | null): Parties {
   try {

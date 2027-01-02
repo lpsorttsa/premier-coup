@@ -8,7 +8,8 @@ import { aPratiquer } from '../logique/suite.ts';
 
 export type Route =
   | { ecran: 'accueil' | 'reglages' | 'compte' | 'revoir' }
-  | { ecran: 'opening' | 'pratiquer' | 'partie' | 'revoir' | 'intro'; opening: string }
+  | { ecran: 'opening' | 'pratiquer' | 'revoir' | 'intro'; opening: string }
+  | { ecran: 'partie'; opening: string; chapitre?: IdChapitre | undefined }
   | { ecran: 'lecon' | 'exercer'; opening: string; chapitre: IdChapitre }
   | { ecran: 'examen'; opening: string; station: Examen };
 
@@ -20,8 +21,8 @@ export function lireRoute(hash: string, p: Progression, auj: string): Route {
   if (deux === 'intro') return { ecran: 'intro', opening: un };
   if (deux === 'revoir') return { ecran: deux, opening: un };
   if (deux === 'pratiquer' && aPratiquer(p, un, CONTENUS[un]!).length) return { ecran: 'pratiquer', opening: un };
-  if (deux === 'partie' && faits(p, un).length) return { ecran: 'partie', opening: un };
   const chapitre = leconsDe(un).find((c) => c === trois);
+  if (deux === 'partie' && faits(p, un).length) return { ecran: 'partie', opening: un, ...(chapitre && estFait(p, un, chapitre) && { chapitre }) };
   if (chapitre && (deux === 'lecon' || (deux === 'exercer' && estFait(p, un, chapitre)))) return { ecran: deux, opening: un, chapitre };
   if ((deux === 'melange' || deux === 'maitrise') && ['ouverte', 'faite'].includes(etat(p, un, deux, auj))) return { ecran: 'examen', opening: un, station: deux };
   return { ecran: 'opening', opening: un };

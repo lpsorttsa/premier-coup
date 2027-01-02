@@ -4,7 +4,7 @@ import { OPENINGS } from '../contenu/openings.ts';
 import { estFait, prochain } from '../logique/chapitres.ts';
 import { etat, ouvertureMaitrise } from '../logique/progression.ts';
 import { aPratiquer, POSITIONS, rang } from '../logique/suite.ts';
-import { dateLisible, routeExercer, routeLecon, type Ctx } from './contexte.ts';
+import { dateLisible, routeExercer, routeLecon, routePartie, type Ctx } from './contexte.ts';
 import { Fiche } from './Fiche.tsx';
 import { Groupes } from './Fin.tsx';
 import { Icone } from './Icone.tsx';
@@ -70,18 +70,19 @@ function Pratiquer({ ctx, opening }: Volet) {
     return <Rangee nom={EXAMENS[s].nom} detail={detail} fait={x === 'faite'} classe={x === 'ouverte' ? '' : 'apres'} note={note} onClick={x === 'faite' || x === 'ouverte' ? () => ctx.aller(`#/${opening}/${s}`) : undefined} />;
   };
   return <>
-    <div class="pile">
-      <button class="gros" onClick={() => ctx.aller(`#/${opening}/partie`)}>Jouer une partie</button>
-      {n > 0 && <button class="gros pale" onClick={() => ctx.aller(`#/${opening}/pratiquer`)}>{n} positions au hasard</button>}
-    </div>
-    <ol class="liste etapes sans">
+    <button class="gros" onClick={() => ctx.aller(routePartie(opening))}>Jouer une partie</button>
+    <h2 class="sousTitre">Choisis ce que tu pratiques</h2>
+    <ol class="liste etapes">
       {finies.map((c) => {
-        const seul = e?.seuls?.includes(c.id);
-        return <Rangee key={c.id} nom={c.nom} detail={seul && c.exercices.length ? 'Trouve le bon coup' : 'Refais-la sans les flèches'} onClick={() => ctx.aller(routeExercer(opening, c.id))} />;
+        const total = c.exercices.length, bons = c.exercices.filter((x) => e?.reussies.includes(x)).length;
+        return <Rangee key={c.id} nom={c.nom} detail={!total ? 'Refais-la de mémoire' : bons === total ? `Ses ${total} cas sont réussis` : bons ? `${bons} cas réussis sur ${total}` : `${total} cas`} fait={total ? bons === total : !!e?.seuls?.includes(c.id)} onClick={() => ctx.aller(routeExercer(opening, c.id))} />;
       })}
     </ol>
-    <h2 class="sousTitre">Pour finir</h2>
-    <ol class="liste etapes">{examen('melange')}{examen('maitrise')}</ol>
+    <h2 class="sousTitre">Tout mélanger</h2>
+    <ol class="liste etapes">
+      {n > 0 && <Rangee nom="Au hasard" detail={`${n} positions de tes leçons finies`} classe="libre" onClick={() => ctx.aller(`#/${opening}/pratiquer`)} />}
+      {examen('melange')}{examen('maitrise')}
+    </ol>
   </>;
 }
 

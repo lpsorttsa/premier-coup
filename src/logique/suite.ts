@@ -1,6 +1,5 @@
 import type { Chapitre, IdChapitre, Situation } from '../contenu/types.ts';
 import { faits, prochain } from './chapitres.ts';
-import { melanger } from './melange.ts';
 import { etat, lire, ouvertureMaitrise, type Progression } from './progression.ts';
 
 /** La prochaine chose à faire : c'est le gros bouton de l'accueil. */
@@ -46,14 +45,6 @@ export function aPratiquer(p: Progression, opening: string, { chapitres, situati
   const ids = new Set(chapitres.filter((c) => finis.includes(c.id)).flatMap((c) => c.exercices));
   const melange = lire(p, opening).faites.includes('melange');
   return situations.filter((s) => ids.has(s.id) || (melange && s.station === 'attaque'));
-}
-
-export const SERIE = 5;
-/** Les exercices d'une leçon, cinq à la fois : ceux qui n'ont jamais été réussis d'abord, dans l'ordre. */
-export function serie(p: Progression, opening: string, chapitre: Chapitre, situations: readonly Situation[], hasard: () => number = Math.random): Situation[] {
-  const siennes = chapitre.exercices.flatMap((id) => situations.find((s) => s.id === id) ?? []);
-  const { reussies } = lire(p, opening);
-  return [...siennes.filter((s) => !reussies.includes(s.id)), ...melanger(siennes.filter((s) => reussies.includes(s.id)), hasard)].slice(0, SERIE);
 }
 
 /** Rien à perdre : aucune leçon, aucune position à revoir. */

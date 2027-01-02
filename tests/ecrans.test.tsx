@@ -41,6 +41,9 @@ describe('adresses', () => {
     expect(lireRoute('#/london/pratiquer', jusqua(1), J).ecran).toBe('pratiquer');
     expect(lireRoute('#/london/exercer/depart', jusqua(1), J)).toEqual({ ecran: 'exercer', opening: 'london', chapitre: 'depart' });
     expect(lireRoute('#/london/exercer/saut', jusqua(1), J).ecran).toBe('opening');
+    expect(lireRoute('#/london/partie/depart', jusqua(1), J)).toEqual({ ecran: 'partie', opening: 'london', chapitre: 'depart' });
+    // Une leçon pas encore faite ne se vise pas : la partie s'ouvre sans elle.
+    expect(lireRoute('#/london/partie/saut', jusqua(1), J)).toEqual({ ecran: 'partie', opening: 'london' });
     expect(lireRoute('#/london/melange', jusqua(9), J)).toEqual({ ecran: 'examen', opening: 'london', station: 'melange' });
     expect(lireRoute('#/london/maitrise', melange(), J).ecran).toBe('opening');
     expect(lireRoute('#/london/maitrise', melange(), TARD).ecran).toBe('examen');
@@ -113,8 +116,12 @@ describe('page d’un opening', () => {
   });
   test('pratiquer : une rangée par leçon finie, le vrai nombre de positions', () => {
     const b = boutons(page(jusqua(2), 1));
-    expect(b).toContain('6 positions au hasard');
-    expect(b.filter((x) => x.includes('sans les flèches'))).toHaveLength(2);
+    expect(b.some((x) => x.includes('Au hasard') && x.includes('6 positions'))).toBe(true);
+    expect(b.filter((x) => /^(Les premiers coups|La pyramide)/.test(x))).toHaveLength(2);
+    // On choisit d'abord ; le hasard vient après.
+    expect(texte(page(jusqua(2), 1)).indexOf('Choisis ce que tu pratiques')).toBeLessThan(texte(page(jusqua(2), 1)).indexOf('Au hasard'));
+    const un = { ...jusqua(5), openings: { london: { ...jusqua(5).openings.london!, reussies: ['london-c5-01'] } } };
+    expect(boutons(page(un, 1)).some((x) => /Il joue c5.*1 cas réussis? sur/.test(x))).toBe(true);
     expect(b.some((x) => x.includes('Mélange'))).toBe(false);
     expect(boutons(page(jusqua(9), 1)).some((x) => x.includes('Mélange'))).toBe(true);
     expect(texte(page(melange(), 1))).toContain('Ouvre le 5 janvier');

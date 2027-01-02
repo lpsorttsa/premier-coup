@@ -16,4 +16,6 @@ export const dateLisible = (jour: string): string => {
   return new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long' }).format(new Date(a, m - 1, j, 12)).replace(/^1 /, '1er ');
 };
 export const routeLecon = (opening: string, id: IdChapitre): string => `#/${opening}/lecon/${id}`;
+/** Une partie. Avec une leçon : l'adversaire va vers elle. */
+export const routePartie = (opening: string, id?: IdChapitre): string => `#/${opening}/partie${id ? `/${id}` : ''}`;
 export const routeExercer = (opening: string, id: IdChapitre): string => `#/${opening}/exercer/${id}`;

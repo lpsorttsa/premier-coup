@@ -1,11 +1,11 @@
 import { render, type ComponentChild } from 'preact';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { chapitre } from '../src/contenu/index.ts';
+import type { IdChapitre } from '../src/contenu/types.ts';
 import { finir } from '../src/logique/chapitres.ts';
 import { trame } from '../src/logique/lecon.ts';
 import { enFrancais } from '../src/logique/notation.ts';
-import { nouvelle, type Progression } from '../src/logique/progression.ts';
-import type { Ctx } from '../src/ui/contexte.ts';
+import { nouvelle } from '../src/logique/progression.ts';
 import { Exercer } from '../src/ui/Exercer.tsx';
 import { Lecon } from '../src/ui/Lecon.tsx';
 import { Noeud, faux } from './faux-dom.ts';
@@ -14,7 +14,7 @@ let racine: Noeud;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('document', faux);
-  vi.stubGlobal('window', { scrollTo: () => {} });
+  vi.stubGlobal('window', { scrollTo: () => {}, scrollY: 0, setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   racine = new Noeud(1, 'div');
 });
@@ -58,21 +58,50 @@ test('« Les premiers coups » se joue au complet, un mauvais coup est refusé, 
   expect(onFini).toHaveBeenCalledTimes(1);
 });
 
-test('s’exercer : d’abord la leçon sans les flèches, puis les positions seulement si on les demande', async () => {
-  let p: Progression = finir(nouvelle(), 'london', 'depart', '2026-12-29');
-  const ctx: Ctx = { p, auj: '2026-12-29', maj: (f) => { p = f(p); }, aller: () => {} };
-  await montrer(<Exercer ctx={ctx} opening="london" id="depart" />);
-  expect(la('question').texte).toContain('De mémoire');
-  expect(!racine.querySelector('.fleches')).toBe(true);
-  await clic('Montre-moi');
-  expect(la('panneau').texte).toContain('Le coup est d4');
-  expect(!!racine.querySelector('.fleches')).toBe(true);
-  expect(faux.activeElement === la('echiquier')).toBe(true);
-  for (const x of trame(chapitre('london', 'depart')).plis) if (x.coup) await jouer(x.uci); else await passe(1300);
-  await passe(20000);
-  expect(p.openings.london?.seuls).toEqual(['depart']);
-  expect(la('panneau').texte).toContain('Refaite de mémoire');
-  await clic('positions');
-  expect(la('panneau').texte).toContain('À toi de jouer');
-  expect(faux.activeElement === la('echiquier')).toBe(true);
+describe('s’exercer', () => {
+  const ouvrir = async (id: IdChapitre = 'qb6') => {
+    const etat = { p: finir(nouvelle(), 'london', id, '2026-12-29') }, aller = vi.fn();
+    const montre = () => render(<Exercer ctx={{ p: etat.p, auj: '2026-12-29', maj: (f) => { etat.p = f(etat.p); queueMicrotask(montre); }, aller }} opening="london" id={id} />, racine as never);
+    montre(); await passe();
+    return { etat, aller };
+  };
+  const rangs = () => racine.tous((n) => n.classe('rangee'));
+  test('on choisit son cas, on sait lequel c’est, puis on revient à la liste où il est coché', async () => {
+    const { etat } = await ouvrir(), ch = chapitre('london', 'qb6');
+    expect(rangs()).toHaveLength(ch.exercices.length);
+    expect(rangs()[0]!.texte).toContain('La dame noire vise ton pion b2.'); expect(rangs()[0]!.texte).toContain('Il vient de jouer Db6');
+    await clic('Le pion c4 attaque ta dame');
+    expect(la('barre').texte).toContain('Il joue Db6');
+    expect(la('question').texte).toBe('Le pion c4 attaque ta dame.');
+    expect(la('chemin').texte).toContain('1. d4 d5 2. Ff4 c5 3. e3 Cc6 4. c3 Db6 5. Db3 c4');
+    await passe(500); await jouer('b3c2');
+    expect(etat.p.openings.london!.reussies).toEqual(['london-qb6-02']);
+    await clic('Choisir un autre cas');
+    expect(rangs()[1]!.texte).toContain('Réussi'); expect(rangs()[0]!.texte).not.toContain('Réussi');
+    expect(bouton('cas qui restent')!.texte).toBe(`Faire les ${ch.exercices.length - 1} cas qui restent`);
+  });
+  test('un cas raté revient demain, et on retourne choisir', async () => {
+    const { etat } = await ouvrir();
+    await clic('Le pion c4 attaque ta dame'); await passe(500);
+    await jouer('b3b6'); await passe(5000); await clic('Voir le bon coup'); await jouer('b3c2');
+    expect(etat.p.openings.london!.reussies).toEqual([]);
+    expect(Object.keys(etat.p.revisions)).toEqual(['london-qb6-02']);
+    await clic('Choisir un autre cas'); expect(rangs().length).toBeGreaterThan(5);
+  });
+  test('la leçon de mémoire, sans les flèches, et la partie là-dessus', async () => {
+    const { etat, aller } = await ouvrir('depart');
+    await clic('Jouer une partie là-dessus'); expect(aller).toHaveBeenCalledWith('#/london/partie/depart');
+    await clic('de mémoire');
+    expect(la('question').texte).toContain('De mémoire');
+    expect(!racine.querySelector('.fleches')).toBe(true);
+    await clic('Montre-moi');
+    expect(la('panneau').texte).toContain('Le coup est d4');
+    expect(!!racine.querySelector('.fleches')).toBe(true);
+    expect(faux.activeElement === la('echiquier')).toBe(true);
+    for (const x of trame(chapitre('london', 'depart')).plis) if (x.coup) await jouer(x.uci); else await passe(1300);
+    await passe(20000);
+    expect(etat.p.openings.london?.seuls).toEqual(['depart']);
+    expect(la('panneau').texte).toContain('Refaite de mémoire');
+    await clic('J’ai fini'); expect(bouton('de mémoire')).toBeTruthy();
+  });
 });

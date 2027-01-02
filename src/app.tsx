@@ -131,7 +131,7 @@ function Ecran({ ctx, route: r, avant }: { ctx: Ctx; route: Route; avant: Route 
     // On revient sur l'onglet d'où on est parti.
     case 'opening': return <Opening key={r.opening} ctx={ctx} opening={r.opening} onglet={avant && ['pratiquer', 'partie', 'exercer', 'examen'].includes(avant.ecran) ? 1 : avant?.ecran === 'revoir' ? 2 : 0} />;
     case 'pratiquer': return <Pratique key={r.opening} ctx={ctx} opening={r.opening} />;
-    case 'partie': return <Partie key={r.opening} ctx={ctx} opening={r.opening} />;
+    case 'partie': return <Partie key={`${r.opening} ${r.chapitre ?? ''}`} ctx={ctx} opening={r.opening} vise={r.chapitre} />;
     case 'lecon': return <UneLecon key={`${r.opening} ${r.chapitre}`} ctx={ctx} opening={r.opening} id={r.chapitre} />;
     case 'exercer': return <Exercer key={`${r.opening} ${r.chapitre}`} ctx={ctx} opening={r.opening} id={r.chapitre} />;
     case 'examen': return <Examen key={`${r.opening} ${r.station}`} ctx={ctx} opening={r.opening} station={r.station} />;

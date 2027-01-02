@@ -135,6 +135,7 @@ describe('à l’écran', () => {
     let p = finirSeul(finir(nouvelle(), 'caro-kann', 'depart', J), 'caro-kann', 'depart');
     const ctx: Ctx = { p, auj: J, maj: (f) => { p = f(p); }, aller: () => {} };
     render(<Exercer ctx={ctx} opening="caro-kann" id="depart" />, racine as never);
+    racine.tous((n) => n.localName === 'button' && n.texte.startsWith('Faire les'))[0]!.envoyer('click');
     vi.useRealTimers();
     await vi.waitFor(() => expect(la('echiquier').classe('actif')).toBe(true), 4000);
     vi.useFakeTimers();

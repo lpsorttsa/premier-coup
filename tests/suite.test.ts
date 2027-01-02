@@ -3,8 +3,8 @@ import { CONTENUS } from '../src/contenu/index.ts';
 import { CHAPITRES } from '../src/contenu/types.ts';
 import { finir } from '../src/logique/chapitres.ts';
 import { tirer } from '../src/logique/melange.ts';
-import { nouvelle, reussir, terminer, type Progression } from '../src/logique/progression.ts';
-import { action, aPratiquer, POSITIONS, rang, serie } from '../src/logique/suite.ts';
+import { nouvelle, terminer, type Progression } from '../src/logique/progression.ts';
+import { action, aPratiquer, POSITIONS, rang } from '../src/logique/suite.ts';
 
 const J = '2026-12-29', TARD = '2027-01-05', L = 'london', C = CONTENUS.london!;
 const jusqua = (n: number) => CHAPITRES.slice(0, n).reduce<Progression>((p, c) => finir(p, L, c, J), nouvelle());
@@ -54,14 +54,5 @@ describe('pratiquer', () => {
       const toutes = aPratiquer(jusqua(n), L, C), t = tirer(toutes, POSITIONS);
       expect(new Set(t.map((s) => s.id)).size).toBe(Math.min(POSITIONS, toutes.length));
     }
-  });
-  test('une série : cinq positions, les jamais réussies d’abord', () => {
-    const ch = C.chapitres.find((c) => c.id === 'c5')!;
-    const ids = (p: Progression) => serie(p, L, ch, C.situations).map((s) => s.id);
-    expect(ids(nouvelle())).toEqual(ch.exercices.slice(0, 5));
-    const p = ch.exercices.slice(0, 10).reduce((q, id) => reussir(q, L, id), nouvelle());
-    expect(ids(p)[0]).toBe(ch.exercices[10]);
-    expect(new Set(ids(p)).size).toBe(5);
-    expect(new Set(ids(reussir(p, L, ch.exercices[10]!))).size).toBe(5);
   });
 });

@@ -1,10 +1,10 @@
 import type { Chess } from 'chess.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CONTENUS, verdictsDe } from '../contenu/index.ts';
-import type { Verdicts } from '../contenu/types.ts';
+import type { IdChapitre, Verdicts } from '../contenu/types.ts';
 import { OPENINGS } from '../contenu/openings.ts';
 import { choisirCoup, choisirSurprise, FORCES, NIVEAUX, tirerNiveau, tirerSurprise, type Choix } from '../logique/adversaire.ts';
-import { faireCas, viser, type Plan } from '../logique/cas.ts';
+import { eloigne, faireCas, versLaLecon, viser, type Plan } from '../logique/cas.ts';
 import { estFait } from '../logique/chapitres.ts';
 import { juger } from '../logique/juger.ts';
 import { cle, faireLivre, type Livre } from '../logique/livre.ts';
@@ -16,7 +16,7 @@ import { derouler, type Suite } from '../logique/suites.ts';
 import { BilanPartie } from './Bilan.tsx';
 import { faux, toc } from './bruit.ts';
 import { Cadre } from './Cadre.tsx';
-import type { Ctx } from './contexte.ts';
+import { routeExercer, type Ctx } from './contexte.ts';
 import { Echiquier } from './Echiquier.tsx';
 import { Icone, Rond } from './Icone.tsx';
 import { vraiMoteur } from './moteur.ts';
@@ -30,7 +30,7 @@ const vers = (c: Chess, san: string) => { const m = c.move(san); c.undo(); retur
 export interface Finie { coups: CoupJoue[]; fin: Issue; repris: number; /** Le niveau caché, à révéler. */ niveau?: string }
 
 /** Une partie complète : choisir la force, jouer, puis le bilan. */
-export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Math.random }: { ctx: Ctx; opening: string; moteur?: () => Moteur; hasard?: () => number }) {
+export function Partie({ ctx, opening, vise, moteur: ouvrir = vraiMoteur, hasard = Math.random }: { ctx: Ctx; opening: string; /** La leçon choisie : l'adversaire y va. */ vise?: IdChapitre | undefined; moteur?: () => Moteur; hasard?: () => number }) {
   const info = OPENINGS.find((o) => o.id === opening)!, camp = info.camp === 'blancs' ? 'w' : 'b';
   const livre = useMemo(() => faireLivre(CONTENUS[opening]!, camp), [opening]), plan = useMemo(() => faireCas(CONTENUS[opening]!, livre, camp), [livre]);
   const [parties, setParties] = useState<Parties>(() => chargerParties(stockage()));
@@ -39,9 +39,9 @@ export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Mat
   const moteur = useRef<Moteur | null>(null);
   useEffect(() => () => moteur.current?.fermer(), []);
   const garder = (f: (p: Parties) => Parties) => setParties((p) => { const q = f(p); garderParties(stockage(), q); return q; });
-  const quitter = () => ctx.aller(`#/${opening}`);
+  const quitter = () => ctx.aller(vise ? routeExercer(opening, vise) : `#/${opening}`), visee = vise && CONTENUS[opening]!.chapitres.find((x) => x.id === vise)!;
   const commencer = (e: EnCours) => { moteur.current ??= ouvrir(); setFinie(null); setJeu(e); };
-  const neuve = (choix: Choix): EnCours => ({ opening, niveau: tirerNiveau(choix, hasard), coups: [], surprise: tirerSurprise(hasard), repris: 0, ...(choix === 'cache' && { cache: true }), ...(parties.derniere[opening] && { derniere: parties.derniere[opening] }) });
+  const neuve = (choix: Choix): EnCours => ({ opening, niveau: tirerNiveau(choix, hasard), coups: [], surprise: vise ? null : tirerSurprise(hasard), repris: 0, ...(vise && { vise }), ...(choix === 'cache' && { cache: true }), ...(parties.derniere[opening] && { derniere: parties.derniere[opening] }) });
   const sans = (p: Parties): Parties => { const { [opening]: _, ...enCours } = p.enCours; return { ...p, enCours }; };
 
   if (finie) return <BilanPartie {...finie} livre={livre} camp={camp} moteur={moteur.current!} quitter={quitter} rejouer={() => commencer(neuve(parties.niveau))} />;
@@ -51,7 +51,8 @@ export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Mat
       garder={(enCours) => garder((p) => ({ ...p, enCours: { ...p.enCours, [opening]: enCours } }))}
       finir={(f) => { garder(sans); setJeu(null); setFinie(f); }} />
   );
-  const reste = parties.enCours[opening], vus = plan.tous.filter((k) => parties.vues[opening]?.[`cas ${k.id}`]).length;
+  /** `autre` : la partie en pause n'allait pas vers la leçon choisie. */
+  const reste = parties.enCours[opening], autre = !!vise && reste?.vise !== vise, vus = plan.tous.filter((k) => parties.vues[opening]?.[`cas ${k.id}`]).length;
   return (
     <main class="page reglages" tabIndex={-1}>
       <header class="entete">
@@ -60,8 +61,8 @@ export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Mat
       </header>
       <section>
         <p>Une partie complète, du début à la fin. Après chaque coup, l’app te dit s’il était bon, et tu peux le reprendre.</p>
-        <p class="doux">L’adversaire te prépare les cas de tes leçons que tu as le moins vus en partie. {vus ? `Déjà vus : ${vus} sur ${plan.tous.length}.` : `Il y en a ${plan.tous.length}.`}</p>
-        {reste && <button class="gros" onClick={() => commencer(reste)}>Reprendre ma partie</button>}
+        {visee ? <p><strong>L’adversaire va vers ta leçon « {visee.nom} ».</strong></p> : <p class="doux">L’adversaire te prépare les cas de tes leçons que tu as le moins vus en partie. {vus ? `Déjà vus : ${vus} sur ${plan.tous.length}.` : `Il y en a ${plan.tous.length}.`}</p>}
+        {reste && <button class={autre ? 'gros pale' : 'gros'} onClick={() => commencer(reste)}>{autre ? 'Reprendre ma partie en pause' : 'Reprendre ma partie'}</button>}
         <fieldset class="niveaux">
           <legend>Ton adversaire</legend>
           {NIVEAUX.map((n) => (
@@ -75,7 +76,7 @@ export function Partie({ ctx, opening, moteur: ouvrir = vraiMoteur, hasard = Mat
             <span class="quoi"><strong>Surprise</strong><small>Un des trois, sans te dire lequel</small></span>
           </label>
         </fieldset>
-        <button class={reste ? 'gros pale' : 'gros'} onClick={() => commencer(neuve(parties.niveau))}>{reste ? 'Nouvelle partie' : 'Commencer'}</button>
+        <button class={reste && !autre ? 'gros pale' : 'gros'} onClick={() => commencer(neuve(parties.niveau))}>{reste ? 'Nouvelle partie' : 'Commencer'}</button>
       </section>
     </main>
   );
@@ -115,6 +116,8 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
   const c = useMemo(() => rejouer(coups), [tour]);
   const fen = c.fen(), page = livre.get(cle(fen)), requis = attendu(info.coups, coups);
 
+  /** Toutes les positions de la partie, du début à maintenant. */
+  const fens = (): string[] => { const q = rejouer([]); return [q.fen(), ...coups.map((x) => { jouerUci(q, x.uci); return q.fen(); })]; };
   /** Les verdicts des exercices, s'ils arrivent. Sinon, le moteur juge seul. */
   const verdicts = useRef<Verdicts | null>(null);
   useEffect(() => { verdictsDe(CONTENUS[depart.opening]!.situations).then((v) => { verdicts.current = v; }, () => {}); jugerRestes(); }, []);
@@ -151,7 +154,7 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
       partie.current.surprise = null;
     }
     if (!uci && connus.length) {
-      const san = viser(fen, plan, (k) => fois(`cas ${k}`), (x) => fois(`${cle(fen)} ${x}`), (l) => estFait(ctx.p, depart.opening, l), partie.current.derniere, hasard);
+      const san = viser(fen, plan, (k) => fois(`cas ${k}`), (x) => fois(`${cle(fen)} ${x}`), (l) => estFait(ctx.p, depart.opening, l), partie.current.derniere, hasard, partie.current.vise);
       uci = vers(c, san);
       vue(`${cle(fen)} ${san}`);
       const lecon = chapitres.find((x) => x.id === page!.adverse.get(san));
@@ -162,6 +165,8 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
       uci = choisirCoup(await moteur.analyser(fen, f.profondeur, f.lignes), partie.current.niveau, hasard);
     }
     if (suivait && !requis && coups.length && !connus.some((s) => vers(c, s) === uci)) dit = { titre: 'Ce coup n’est pas dans tes leçons', texte: `Pense à ton idée. ${info.style}` };
+    const but = partie.current.vise && chapitres.find((x) => x.id === partie.current.vise);
+    if (but && eloigne(plan, but.id, fens())) dit = { titre: `On s’éloigne de « ${but.nom} »`, texte: 'Ton dernier coup mène ailleurs. Recule si tu veux y aller, ou continue.' };
     await debut;
     if (!vivant.current) return;
     const san = jouerUci(rejouer(coups), uci).san;
@@ -236,7 +241,8 @@ function Jeu({ ctx, depart, livre, plan, camp, moteur, hasard, fois, vue, garder
   /** Revient avant son dernier coup : la réponse de l'adversaire s'efface aussi. */
   const reculer = () => { partie.current.repris++; coups.splice(sien); setMot(null); setPhase('toi'); changer(); };
   const indice = () => suivre(async () => {
-    let [san, raison]: readonly [string | null, string] = requis ? [requis, ''] : [...page?.eleve ?? []][0] ?? [null, ''];
+    const sus = [...page?.eleve.keys() ?? []], bon = partie.current.vise ? versLaLecon(plan, partie.current.vise, fens(), sus) : sus[0];
+    let [san, raison]: readonly [string | null, string] = requis ? [requis, ''] : bon ? [bon, page!.eleve.get(bon)!] : [null, ''];
     // Un coup vu en exercice seulement : on le propose s'il est bon.
     for (const s of san ? [] : page?.vus ?? []) if (['excellent', 'bon'].includes(noter((await peser(moteur, c, vers(c, s), await mieux.current!)).perte))) { san = s; raison = ''; break; }
     const uci = san ? vers(c, san) : (await mieux.current!).uci;

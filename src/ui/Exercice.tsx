@@ -6,15 +6,20 @@ import { avancer, creer, type Seance } from '../logique/seance.ts';
 import { faux, juste, toc } from './bruit.ts';
 import { Cadre } from './Cadre.tsx';
 import { Echiquier } from './Echiquier.tsx';
+import { Chemin } from './Chemin.tsx';
 import { Rond } from './Icone.tsx';
 
 type Phase = 'cherche' | 'reussi' | 'rate' | 'corrige' | 'corrige-fait';
 const PAS = 850;
 
-export function Exercice({ titre, situations, revenir, onVerdict, onFini, quitter }: {
+export function Exercice({ titre, situations, revenir, lecon, dernier, onVerdict, onFini, quitter }: {
   titre: string; situations: Situation[];
   /** Les situations ratées reviennent à la fin de la série. */
   revenir: boolean;
+  /** De quelle leçon vient la position. Absent pendant un examen : il faut la reconnaître. */
+  lecon?: ((id: string) => string) | undefined;
+  /** Le dernier bouton, s'il ne mène pas à un résultat. */
+  dernier?: string | undefined;
   onVerdict: (id: string, reussi: boolean) => void; onFini: (s: Seance) => void; quitter: () => void;
 }) {
   const [seance, setSeance] = useState(() => creer(situations.map((s) => s.id), revenir));
@@ -108,6 +113,8 @@ export function Exercice({ titre, situations, revenir, onVerdict, onFini, quitte
         ) : phase === 'cherche' ? (
           <div class="etape" key={`c${tour}`} ref={zone}>
             <p class="consigne">{seance.ratees.includes(sit.id) && <strong>Celle-là revient. </strong>}À toi de jouer, avec les {camp === 'w' ? 'Blancs' : 'Noirs'}.</p>
+            {lecon?.(sit.id) && <p class="consigne">Leçon : <strong>{lecon(sit.id)}</strong></p>}
+            <Chemin avant={sit.avant} />
           </div>
         ) : phase === 'corrige' ? (
           <div class="etape" key={`r${tour}`} ref={zone}>
@@ -131,7 +138,7 @@ export function Exercice({ titre, situations, revenir, onVerdict, onFini, quitte
         verdicts === 'panne' ? <button class="gros" onClick={() => location.reload()}>Réessayer</button>
           : phase === 'cherche' || phase === 'corrige' ? null
           : phase === 'rate' ? <button ref={bouton} class="gros" onClick={corriger}>Voir le bon coup</button>
-            : <button ref={bouton} class="gros" onClick={suivant}>Suivant</button>
+            : <button ref={bouton} class="gros" onClick={suivant}>{dernier && seance.file.length === 1 && (phase === 'reussi' || !revenir) ? dernier : 'Suivant'}</button>
       }
     />
   );

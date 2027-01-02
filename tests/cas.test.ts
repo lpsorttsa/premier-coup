@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
 import { CONTENUS } from '../src/contenu/index.ts';
 import { OPENINGS } from '../src/contenu/openings.ts';
-import { faireCas, viser } from '../src/logique/cas.ts';
+import { eloigne, faireCas, versLaLecon, viser } from '../src/logique/cas.ts';
 import { cle, faireLivre } from '../src/logique/livre.ts';
 import { attendu } from '../src/logique/partie.ts';
 import { derouler } from '../src/logique/suites.ts';
@@ -41,6 +41,33 @@ describe('les cas', () => {
     expect(repetees).toBeLessThanOrEqual(2);
     expect(avant20).toBeGreaterThan(plan.tous.length * 0.4);
     expect(vus.size).toBeGreaterThan(plan.tous.length * 0.8);
+  });
+  test.each(OPENINGS)('$id : l’adversaire va vers la leçon choisie, même déjà très jouée', (o) => {
+    const camp = o.camp === 'blancs' ? 'w' : 'b', contenu = CONTENUS[o.id]!, livre = faireLivre(contenu, camp), plan = faireCas(contenu, livre, camp);
+    for (const ch of contenu.chapitres) for (const suit of [true, false]) {
+      const hasard = des(), fois = new Map<string, number>(), plus = (k: string) => fois.set(k, (fois.get(k) ?? 0) + 1);
+      let la = 0, perdue = 0;
+      for (let partie = 0; partie < 12; partie++) {
+        const c = new Chess(), fens = [c.fen()]; let vue = false, dit = false;
+        for (;;) {
+          const p = livre.get(cle(c.fen()));
+          if (c.turn() === camp) {
+            const cas = plan.ici.get(cle(c.fen())); if (cas) plus(cas.id); if (cas && (cas.lecon === ch.id || cas.fins?.includes(ch.id))) { vue = true; break; }
+            const du = attendu(o.coups, c.history().map((san) => ({ san }))), l = du ? [du] : [...p?.eleve.size ? p.eleve.keys() : p?.vus ?? []]; if (!l.length) break;
+            c.move(suit ? versLaLecon(plan, ch.id, fens, l)! : l[Math.floor(hasard() * l.length)]!); // avec l'indice, ou n'importe quel bon coup
+          } else {
+            dit ||= eloigne(plan, ch.id, fens); if (!p?.adverse.size) break;
+            const k = cle(c.fen()), san = viser(c.fen(), plan, (x) => fois.get(x) ?? 0, (x) => fois.get(`${k} ${x}`) ?? 0, () => true, undefined, hasard, ch.id);
+            plus(`${k} ${san}`); c.move(san);
+          }
+          fens.push(c.fen());
+        }
+        if (vue) { la++; expect(dit, `${ch.id} : dit « on s’éloigne » et y arrive`).toBe(false); } else if (dit) perdue++;
+      }
+      if (suit) expect(la, ch.id).toBe(12);
+      // Chaque partie y arrive, ou bien on a dit à l'élève que son coup menait ailleurs.
+      expect(la + perdue, ch.id).toBe(12);
+    }
   });
   test('les leçons finies d’abord, puis les autres', () => {
     const contenu = CONTENUS.london!, plan = faireCas(contenu, faireLivre(contenu, 'w'), 'w'), c = new Chess();

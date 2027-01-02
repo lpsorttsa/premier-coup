@@ -6,7 +6,7 @@ import { duPremierCoup, type Seance } from '../logique/seance.ts';
 import { aPratiquer, POSITIONS } from '../logique/suite.ts';
 import type { Ctx } from './contexte.ts';
 import { Exercice } from './Exercice.tsx';
-import { Fin, Ratees, Score } from './Fin.tsx';
+import { Fin, nomLecon, Ratees, Score } from './Fin.tsx';
 
 /** Dix positions des leçons finies, dans le désordre. */
 export function Pratique({ ctx, opening }: { ctx: Ctx; opening: string }) {
@@ -25,7 +25,7 @@ export function Pratique({ ctx, opening }: { ctx: Ctx; opening: string }) {
     </Fin>
   );
   return (
-    <Exercice key={essai} titre="Au hasard" situations={serie} revenir={false} quitter={quitter}
+    <Exercice key={essai} titre="Au hasard" situations={serie} revenir={false} lecon={nomLecon} quitter={quitter}
       onVerdict={(id, ok) => ctx.maj((p) => noter(p, id, ok, ctx.auj))} onFini={setFin} />
   );
 }

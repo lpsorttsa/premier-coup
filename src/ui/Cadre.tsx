@@ -26,7 +26,7 @@ export function Cadre({ titre, avance, etiquette, quitter, question, repondu, pl
     <main class="jeu" tabIndex={-1}>
       <header class="barre">
         <button class="rond" onClick={quitter} aria-label="Quitter"><Icone nom="croix" /></button>
-        {avance ? <Pas fait={avance.fait} total={avance.total}>{titre}</Pas> : <span class="pas"><span class="quoi">{titre}</span>{etiquette && <span class={etiquette.plein ? 'etiquette plein' : 'etiquette'}>{etiquette.texte}</span>}</span>}
+        {avance ? <Pas fait={avance.fait} total={avance.total}>{titre}</Pas> : <span class="pas"><span class="quoi">{titre}</span>{etiquette && <span class={etiquette.plein ? 'pastille plein' : 'pastille'}>{etiquette.texte}</span>}</span>}
       </header>
       <h1 class="question" aria-live="polite">{question}</h1>
       <div class="plateau">{plateau}</div>

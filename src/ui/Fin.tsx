@@ -21,7 +21,7 @@ export function Fin({ gagne, titre, children, actions }: { gagne: boolean; titre
 export const Score = ({ score, total }: { score: number; total: number }) => <p class="score"><strong>{score}</strong> sur {total} du premier coup</p>;
 
 const LECONS = Object.values(CONTENUS).flatMap((c) => c.chapitres);
-const nomLecon = (id: string): string => LECONS.find((c) => c.exercices.includes(id))?.nom ?? '';
+export const nomLecon = (id: string): string => LECONS.find((c) => c.exercices.includes(id))?.nom ?? '';
 /** Positions rangées par leçon : « Il joue c5 · 2 positions ». */
 export function Groupes({ situations }: { situations: readonly Situation[] }) {
   const n = new Map<string, number>();
